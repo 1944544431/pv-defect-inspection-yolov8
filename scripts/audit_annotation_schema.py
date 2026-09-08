@@ -1,6 +1,14 @@
 from __future__ import annotations
 
-"""Audit YOLO annotation schema without modifying the dataset."""
+"""Audit YOLO annotation schema without modifying the dataset.
+
+Supported row shapes:
+- 5 columns: detection -> class + normalized xywh
+- >= 7 odd columns: polygon/segmentation -> class + normalized x/y pairs
+
+The source export contains variable-length polygons, so 9 columns is only one
+valid polygon size, not a special format by itself.
+"""
 
 import argparse
 from collections import Counter, defaultdict
@@ -10,9 +18,26 @@ SPLITS = ("train", "valid", "test")
 CLASS_NAMES = {0: "bird_drop", 1: "cracked", 2: "dusty", 3: "panel"}
 
 
+def classify(parts: list[str]):
+    n = len(parts)
+    try:
+        cls = int(parts[0])
+    except (ValueError, IndexError):
+        cls = None
+
+    if n == 5:
+        schema = "detection_5col"
+    elif n >= 7 and n % 2 == 1:
+        schema = f"polygon_{n}col"
+    else:
+        schema = f"unexpected_{n}col"
+    return schema, cls
+
+
 def main():
-    parser = argparse.ArgumentParser(description="Audit YOLO annotation column formats.")
+    parser = argparse.ArgumentParser(description="Audit YOLO annotation row formats.")
     parser.add_argument("--root", required=True)
+    parser.add_argument("--examples", type=int, default=20)
     args = parser.parse_args()
     root = Path(args.root).expanduser().resolve()
 
@@ -36,52 +61,52 @@ def main():
                     continue
                 total_lines += 1
                 parts = line.split()
-                n = len(parts)
-                overall[n] += 1
-                split_counts[split][n] += 1
-                try:
-                    cls = int(parts[0])
-                except (ValueError, IndexError):
-                    cls = None
+                schema, cls = classify(parts)
+                overall[schema] += 1
+                split_counts[split][schema] += 1
                 if cls is not None:
-                    class_schema[cls][n] += 1
-                expected = {5, 9}
-                if n not in expected:
-                    malformed.append((split, path.name, line_no, n, raw))
+                    class_schema[cls][schema] += 1
+                if schema.startswith("unexpected_"):
+                    if len(malformed) < args.examples:
+                        malformed.append((split, path.name, line_no, schema, raw))
 
     print(f"Root: {root}")
     print(f"Label files: {total_files}")
     print(f"Annotation lines: {total_lines}")
-    print("\nOVERALL COLUMN COUNTS")
-    for n, count in sorted(overall.items()):
-        kind = "YOLO detection (5)" if n == 5 else "YOLO OBB/polygon (9)" if n == 9 else "UNEXPECTED"
-        print(f"{n:2d} columns: {count:6d}  {kind}")
+
+    print("\nOVERALL SCHEMA COUNTS")
+    print(f" detection_5col: {overall['detection_5col']}")
+    polygon_total = sum(v for k, v in overall.items() if k.startswith("polygon_"))
+    print(f" polygon rows:   {polygon_total}")
+    for schema, count in sorted((k, v) for k, v in overall.items() if k.startswith("polygon_")):
+        print(f"  {schema}: {count}")
+    unexpected_total = sum(v for k, v in overall.items() if k.startswith("unexpected_"))
+    print(f" unexpected rows: {unexpected_total}")
+    for schema, count in sorted((k, v) for k, v in overall.items() if k.startswith("unexpected_")):
+        print(f"  {schema}: {count}")
 
     print("\nBY SPLIT")
     for split in SPLITS:
-        print(split, "|", " | ".join(f"{n} cols={c}" for n, c in sorted(split_counts[split].items())))
+        print(split, "|", " | ".join(f"{schema}={count}" for schema, count in sorted(split_counts[split].items())))
 
     print("\nBY CLASS")
     for cls in sorted(class_schema):
         name = CLASS_NAMES.get(cls, "UNKNOWN")
-        print(f"{cls} {name}: " + " | ".join(f"{n} cols={c}" for n, c in sorted(class_schema[cls].items())))
+        print(f"{cls} {name}: " + " | ".join(f"{schema}={count}" for schema, count in sorted(class_schema[cls].items())))
 
-    print("\nUNEXPECTED FORMAT LINES:", len(malformed))
-    for split, name, line_no, n, raw in malformed[:20]:
-        print(f"{split} {name}:{line_no} -> {n} columns | {raw}")
-    if len(malformed) > 20:
-        print(f"... {len(malformed) - 20} more")
+    if malformed:
+        print("\nUNEXPECTED FORMAT EXAMPLES")
+        for split, name, line_no, schema, raw in malformed:
+            print(f"{split} {name}:{line_no} -> {schema} | {raw}")
+        if len(malformed) == args.examples:
+            print(f"... showing first {args.examples} unexpected rows")
 
     if not overall:
         status = "REVIEW REQUIRED — no annotations found."
-    elif malformed:
-        status = "REVIEW REQUIRED — unexpected annotation column counts found."
-    elif set(overall).issubset({5}):
-        status = "VALID — all annotations use 5-column YOLO detection format."
-    elif set(overall).issubset({9}):
-        status = "VALID — all annotations use 9-column YOLO OBB/polygon format."
+    elif unexpected_total:
+        status = "REVIEW REQUIRED — unexpected annotation row shapes found."
     else:
-        status = "REVIEW REQUIRED — multiple annotation schemas are present."
+        status = "VALID SCHEMA — rows are either 5-column detection or variable-length polygon annotations."
     print("\nSTATUS:", status)
 
 
