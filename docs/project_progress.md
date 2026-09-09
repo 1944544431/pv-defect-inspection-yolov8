@@ -2,7 +2,7 @@
 
 ## Current Milestone
 
-**YOLOv8n baseline + Gaussian blur Experiment 2 + YOLOv8s capacity Experiment 3 completed — YOLOv8s is the stronger baseline; next step is targeted single-factor improvement.**
+**YOLOv8n baseline + Gaussian blur Experiment 2 + YOLOv8s capacity Experiment 3 + higher-resolution Experiment 4 completed — 832px did not improve test performance; return to YOLOv8s@640 for targeted improvement.**
 
 ### Completed
 - Initialized project `pv-defect-inspection-yolov8`.
@@ -20,6 +20,8 @@
 - Evaluated Experiment 2 on the same held-out `test` split.
 - Trained Experiment 3 using YOLOv8s on the unchanged `v1_clean` dataset.
 - Evaluated Experiment 3 on the same held-out `test` split.
+- Trained Experiment 4 using YOLOv8s with 832px input resolution on the unchanged `v1_clean` dataset.
+- Evaluated Experiment 4 on the same held-out `test` split.
 
 ### Final dataset statistics
 - Total images: 6371
@@ -82,8 +84,28 @@
 - Best checkpoint: `runs/detect/runs/yolov8s_exp3_capacity-2/weights/best.pt`
 - Test results: `runs/detect/yolov8s_exp3_capacity_test`
 
+### Experiment 4 — Higher input resolution (832)
+- Model: `yolov8s.pt`
+- Dataset: unchanged `v1_clean`
+- Image size: 832
+- Epochs: 100
+- Batch: 4
+- Test Precision: 0.753
+- Test Recall: 0.566
+- Test mAP50: 0.622
+- Test mAP50-95: 0.387
+- mAP50 delta vs Experiment 3: -0.004
+- mAP50-95 delta vs Experiment 3: -0.014
+- `cracked` mAP50: 0.543 → 0.539
+- `dusty` mAP50: 0.452 → 0.425
+- `panel` mAP50: 0.914 → 0.916
+- `bird_drop` mAP50: 0.596 → 0.609; test set contains only 3 images for this class, so this estimate is unstable
+- Training time: 4.322 hours, compared with 2.411 hours for Experiment 3
+- Best checkpoint: `runs/detect/runs/yolov8s_exp4_832/weights/best.pt`
+- Test results: `runs/detect/yolov8s_exp4_832_test`
+
 ### Current conclusion
-Across the first three experiments, YOLOv8s is the strongest baseline on the held-out test set. It improves recall and overall mAP compared with YOLOv8n without a meaningful precision penalty, and it improves the test mAP50 of both `cracked` and `dusty`. Gaussian blur is not retained as a broad improvement strategy because its overall gain was small and it degraded `dusty` and precision.
+The strongest current configuration is YOLOv8s at 640px. Increasing model capacity from YOLOv8n to YOLOv8s produced a modest but consistent improvement on the held-out test set, especially in recall. Gaussian blur did not provide a broad benefit. Increasing input resolution to 832px did not improve test mAP and increased training cost substantially. The current evidence therefore points toward data/label characteristics and defect-specific difficulty as more promising targets than further model scaling or higher resolution.
 
 ### Next step
-Use YOLOv8s as the starting point for the next single-factor experiment. Prioritize targeted improvement of `dusty` and `cracked`, while keeping the model and other training settings fixed so the effect of the next change can be attributed clearly.
+Use YOLOv8s at 640px as the fixed baseline for the next single-factor experiment. Prioritize a targeted change for `dusty` and/or `cracked`, and evaluate it on the same held-out test split without stacking multiple interventions.
