@@ -2,7 +2,7 @@
 
 ## Current Milestone
 
-**YOLOv8n baseline + Gaussian blur Experiment 2 + YOLOv8s capacity Experiment 3 + higher-resolution Experiment 4 completed — 832px did not improve test performance; post-Experiment 4 error analysis completed; keep YOLOv8s@640 as the reference configuration.**
+**YOLOv8n baseline + Gaussian blur Experiment 2 + YOLOv8s capacity Experiment 3 + higher-resolution Experiment 4 completed — 832px did not improve test performance; post-Experiment 4 error analysis and tiled/local-crop diagnostic completed; keep YOLOv8s@640 as the reference configuration and target local small-defect scale in Experiment 5.**
 
 ### Completed
 - Initialized project `pv-defect-inspection-yolov8`.
@@ -24,6 +24,9 @@
 - Evaluated Experiment 4 on the same held-out `test` split.
 - Performed post-Experiment 4 error analysis on `cracked` and `dusty` using the Experiment 3 YOLOv8s checkpoint.
 - Corrected the prediction-output path used during zero-prediction analysis and verified the actual complete zero-prediction set.
+- Performed a four-way tiled/local-crop diagnostic on all 36 complete zero-prediction images.
+- Confirmed that `pv_crack-26` / `pv_crack-152` are retained as valid `cracked` hard examples after visual review rather than being automatically removed based on box size.
+- Quantified the `cracked` training-set size distribution to guide the next experiment.
 
 ### Final dataset statistics
 - Total images: 6371
@@ -117,12 +120,30 @@
 - Complete zero-prediction set contains 75 `cracked` GT instances.
 - Median GT box area ratio within the zero-prediction set: 0.00365234375.
 - Minimum GT box area ratio: 0.00031311035.
-- Some zero-prediction cases contain very large/whole-image `cracked` boxes, so annotation anomalies remain a possible contributor.
 - Zero-prediction images are concentrated in several source-name families, so source-specific difficulty may also contribute.
 - Detailed notes are recorded in `docs/error_analysis.md`.
 
+### Tiled/local-crop diagnostic
+- Applied to all 36 complete zero-prediction images using the Experiment 3 YOLOv8s checkpoint.
+- Each image was split into four quadrants and each crop was resized/predicted at 640px.
+- 27/36 images (75.0%) produced at least one `cracked` prediction after local tiling.
+- 9/36 images (25.0%) remained undetected after tiling.
+- Total tiled class-1 predictions: 92.
+- These are diagnostic image-level results, not a valid merged detection recall/mAP measurement.
+- The result supports local target scale as an important contributor to the original full-image misses.
+- The 9 residual tiled misses were all `good-*` images, each with one `cracked` GT box and normalized area 0.001406–0.007344.
+
+### Cracked training-set size distribution
+- Total `cracked` training instances: 6486.
+- Area < 0.001: 669 instances (10.3%).
+- Area < 0.0025: 1508 instances (23.3%).
+- Area < 0.005: 2618 instances (40.4%).
+- Area < 0.01: 3583 instances (55.2%).
+- Median area ratio: 0.0072998046875.
+- Mean area ratio: 0.1259765957.
+
 ### Current conclusion
-The strongest current reference configuration is YOLOv8s at 640px. Increasing model capacity from YOLOv8n to YOLOv8s produced a modest improvement, while Gaussian blur was not a broad improvement and 832px increased cost without improving held-out test performance. Error analysis now indicates that small/finely localized cracks are a strong candidate error mode, but the zero-prediction set also contains source-specific patterns and some potentially anomalous annotations. Therefore, neither simple full-image resolution scaling nor a single causal explanation has been established.
+The strongest current reference configuration is YOLOv8s at 640px. Increasing model capacity from YOLOv8n to YOLOv8s produced a modest improvement, while Gaussian blur was not a broad improvement and 832px increased cost without improving held-out test performance. Error analysis now provides direct diagnostic evidence that local enlargement can recover many originally missed cracked images, while the residual misses remain very small and may also reflect weak visual cues or source-domain differences. Large-box `pv_crack-26` / `pv_crack-152` examples are retained as valid severe-crack samples based on visual review.
 
 ### Next step
-Before Experiment 5, inspect representative zero-prediction annotations from the concentrated source families, especially `pv_crack-26` / `pv_crack-152`, and confirm whether the large boxes are true defects or annotation errors. Then choose one single-factor small-defect intervention and keep YOLOv8s@640 as the reference configuration.
+Before Experiment 5, build a single-factor local-crop/small-object augmentation dataset from the unchanged `v1_clean` source. Keep validation/test unchanged, keep YOLOv8s@640 as the reference configuration, and compare against Experiment 3 using the same training/evaluation protocol.
