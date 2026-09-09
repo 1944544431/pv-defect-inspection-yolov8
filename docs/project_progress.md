@@ -2,7 +2,7 @@
 
 ## Current Milestone
 
-**YOLOv8n baseline + Gaussian blur Experiment 2 + YOLOv8s capacity Experiment 3 + higher-resolution Experiment 4 completed — 832px did not improve test performance; return to YOLOv8s@640 for targeted improvement.**
+**YOLOv8n baseline + Gaussian blur Experiment 2 + YOLOv8s capacity Experiment 3 + higher-resolution Experiment 4 completed — 832px did not improve test performance; post-Experiment 4 error analysis completed; keep YOLOv8s@640 as the reference configuration.**
 
 ### Completed
 - Initialized project `pv-defect-inspection-yolov8`.
@@ -22,6 +22,8 @@
 - Evaluated Experiment 3 on the same held-out `test` split.
 - Trained Experiment 4 using YOLOv8s with 832px input resolution on the unchanged `v1_clean` dataset.
 - Evaluated Experiment 4 on the same held-out `test` split.
+- Performed post-Experiment 4 error analysis on `cracked` and `dusty` using the Experiment 3 YOLOv8s checkpoint.
+- Corrected the prediction-output path used during zero-prediction analysis and verified the actual complete zero-prediction set.
 
 ### Final dataset statistics
 - Total images: 6371
@@ -104,8 +106,23 @@
 - Best checkpoint: `runs/detect/runs/yolov8s_exp4_832/weights/best.pt`
 - Test results: `runs/detect/yolov8s_exp4_832_test`
 
+### Post-Experiment 4 error analysis
+- Reference checkpoint: Experiment 3 YOLOv8s at 640px.
+- Target classes: `cracked` (class 1) and `dusty` (class 2).
+- Prediction output directory: `runs/detect/runs/exp5_error_analysis/labels`.
+- Test images containing `cracked` or `dusty`: 630.
+- Images with at least one class-1/class-2 prediction TXT: 594.
+- Complete zero-prediction images: 36.
+- All 36 complete zero-prediction images contain `cracked`; none are `dusty`.
+- Complete zero-prediction set contains 75 `cracked` GT instances.
+- Median GT box area ratio within the zero-prediction set: 0.00365234375.
+- Minimum GT box area ratio: 0.00031311035.
+- Some zero-prediction cases contain very large/whole-image `cracked` boxes, so annotation anomalies remain a possible contributor.
+- Zero-prediction images are concentrated in several source-name families, so source-specific difficulty may also contribute.
+- Detailed notes are recorded in `docs/error_analysis.md`.
+
 ### Current conclusion
-The strongest current configuration is YOLOv8s at 640px. Increasing model capacity from YOLOv8n to YOLOv8s produced a modest but consistent improvement on the held-out test set, especially in recall. Gaussian blur did not provide a broad benefit. Increasing input resolution to 832px did not improve test mAP and increased training cost substantially. The current evidence therefore points toward data/label characteristics and defect-specific difficulty as more promising targets than further model scaling or higher resolution.
+The strongest current reference configuration is YOLOv8s at 640px. Increasing model capacity from YOLOv8n to YOLOv8s produced a modest improvement, while Gaussian blur was not a broad improvement and 832px increased cost without improving held-out test performance. Error analysis now indicates that small/finely localized cracks are a strong candidate error mode, but the zero-prediction set also contains source-specific patterns and some potentially anomalous annotations. Therefore, neither simple full-image resolution scaling nor a single causal explanation has been established.
 
 ### Next step
-Use YOLOv8s at 640px as the fixed baseline for the next single-factor experiment. Prioritize a targeted change for `dusty` and/or `cracked`, and evaluate it on the same held-out test split without stacking multiple interventions.
+Before Experiment 5, inspect representative zero-prediction annotations from the concentrated source families, especially `pv_crack-26` / `pv_crack-152`, and confirm whether the large boxes are true defects or annotation errors. Then choose one single-factor small-defect intervention and keep YOLOv8s@640 as the reference configuration.
