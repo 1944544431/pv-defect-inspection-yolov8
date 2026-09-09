@@ -182,3 +182,79 @@ The held-out test split was evaluated using the same best checkpoint without ret
 
 ### Next step
 Do not stack additional augmentations or loss changes onto this experiment. Use the observed class-wise behavior to design the next single-factor experiment, with priority on the weak `dusty` class and the limited `cracked` generalization gain.
+
+## Experiment 3 — YOLOv8s Model Capacity Comparison
+
+### Configuration
+- Model: `yolov8s.pt` pretrained weights
+- Task: object detection
+- Image size: 640
+- Epochs: 100
+- Batch size: 8
+- Device: CUDA:0, NVIDIA GeForce RTX 3060 Laptop GPU (6144 MiB)
+- Workers: 2
+- Optimizer: AdamW selected automatically by `optimizer=auto`
+- Initial learning rate selected automatically: 0.00125
+- AMP: enabled
+- Seed: 0
+- Ultralytics: 8.4.131
+- PyTorch: 2.5.1+cu121
+- Dataset: `dataset/processed/v1_clean/data.yaml`
+- Purpose: compare model capacity against the YOLOv8n baseline while keeping the dataset and training configuration otherwise unchanged.
+- Run directory: `runs/detect/runs/yolov8s_exp3_capacity-2`
+
+### Training result
+- Training completed successfully: 100/100 epochs
+- Total training time: 2.411 hours
+- Model parameters: 11,137,148 during training; 11,127,132 after fusion during validation
+- Model compute: 28.4 GFLOPs
+- Best checkpoint: `runs/detect/runs/yolov8s_exp3_capacity-2/weights/best.pt`
+
+### Best checkpoint validation metrics
+| Class | Images | Instances | Precision | Recall | mAP50 | mAP50-95 |
+|---|---:|---:|---:|---:|---:|---:|
+| all | 950 | 2556 | 0.741 | 0.635 | 0.689 | 0.442 |
+| bird_drop | 3 | 30 | 0.731 | 0.367 | 0.515 | 0.254 |
+| cracked | 553 | 1457 | 0.703 | 0.748 | 0.735 | 0.365 |
+| dusty | 49 | 177 | 0.659 | 0.525 | 0.579 | 0.387 |
+| panel | 783 | 892 | 0.873 | 0.901 | 0.927 | 0.761 |
+
+### Held-out test evaluation
+The held-out test split was evaluated using the best YOLOv8s checkpoint without retraining.
+
+- Test split: `test` (921 images)
+- Command: `yolo detect val` with `split=test`, `imgsz=640`, `batch=8`, `device=0`, `workers=2`, `plots=True`
+- Results directory: `runs/detect/yolov8s_exp3_capacity_test`
+
+| Class | Images | Instances | Precision | Recall | mAP50 | mAP50-95 |
+|---|---:|---:|---:|---:|---:|---:|
+| all | 921 | 2528 | 0.737 | 0.576 | 0.626 | 0.401 |
+| bird_drop | 3 | 30 | 0.582 | 0.604 | 0.596 | 0.308 |
+| cracked | 596 | 1370 | 0.699 | 0.552 | 0.543 | 0.280 |
+| dusty | 45 | 178 | 0.714 | 0.315 | 0.452 | 0.313 |
+| panel | 690 | 950 | 0.953 | 0.835 | 0.914 | 0.703 |
+
+### Comparison with YOLOv8n baseline on the held-out test set
+| Metric | YOLOv8n Baseline | Experiment 3 YOLOv8s | Delta |
+|---|---:|---:|---:|
+| Precision | 0.739 | 0.737 | -0.002 |
+| Recall | 0.517 | 0.576 | +0.059 |
+| mAP50 | 0.609 | 0.626 | +0.017 |
+| mAP50-95 | 0.381 | 0.401 | +0.020 |
+| cracked mAP50 | 0.495 | 0.543 | +0.048 |
+| dusty mAP50 | 0.425 | 0.452 | +0.027 |
+| panel mAP50 | 0.913 | 0.914 | +0.001 |
+| bird_drop mAP50 | 0.605 | 0.596 | -0.009 |
+
+### Experiment 3 observations
+- Increasing model capacity from YOLOv8n to YOLOv8s produced the strongest overall improvement among the first three experiments on the held-out test set.
+- Overall recall increased by 0.059 while precision remained nearly unchanged (-0.002).
+- Overall mAP50 increased from 0.609 to 0.626, and mAP50-95 increased from 0.381 to 0.401.
+- `cracked` improved from mAP50 = 0.495 to 0.543, while `dusty` improved from 0.425 to 0.452.
+- `panel` remained essentially unchanged and continued to be the strongest class, with mAP50 = 0.914.
+- `bird_drop` remained unstable because only 3 test images contain 30 instances; its mAP50 decreased slightly from 0.605 to 0.596 even though recall increased substantially from 0.264 to 0.604.
+- The validation set showed the same general pattern: recall increased from 0.582 to 0.635 and `dusty` mAP50 increased from 0.511 to 0.579, while overall mAP50 changed little (0.692 to 0.689). The held-out test result therefore provides the more important evidence for this comparison.
+- Conclusion: the YOLOv8s model is a better baseline candidate than YOLOv8n for the current dataset, mainly because of improved recall and better test-set performance on `cracked` and `dusty` without a meaningful precision penalty.
+
+### Next step
+Use YOLOv8s as the stronger baseline for the next single-factor experiment. Prioritize targeted improvement of `dusty` and `cracked`, while avoiding simultaneous changes to model size, augmentation, and loss settings.
