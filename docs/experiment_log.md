@@ -88,12 +88,29 @@ Location: `dataset/processed/v1_clean`
 | dusty | 49 | 177 | 0.585 | 0.492 | 0.511 | 0.360 |
 | panel | 783 | 892 | 0.866 | 0.916 | 0.931 | 0.754 |
 
+### Test-set evaluation
+The held-out test split was evaluated using the same best checkpoint without retraining.
+
+- Test split: `test` (921 images)
+- Command: `yolo detect val` with `split=test`, `imgsz=640`, `batch=8`, `device=0`
+- Results directory: `runs/detect/baseline_yolov8n_v1_test`
+
+| Class | Images | Instances | Precision | Recall | mAP50 | mAP50-95 |
+|---|---:|---:|---:|---:|---:|---:|
+| all | 921 | 2528 | 0.739 | 0.517 | 0.609 | 0.381 |
+| bird_drop | 3 | 30 | 1.000 | 0.264 | 0.605 | 0.295 |
+| cracked | 596 | 1370 | 0.616 | 0.581 | 0.495 | 0.253 |
+| dusty | 45 | 178 | 0.452 | 0.354 | 0.425 | 0.290 |
+| panel | 690 | 950 | 0.888 | 0.869 | 0.913 | 0.685 |
+
 ### Baseline observations
 - The baseline completed without runtime or CUDA errors.
-- `panel` is the strongest class on validation, with mAP50 = 0.931 and mAP50-95 = 0.754.
-- `bird_drop` has very high precision but low recall (0.155), indicating many missed bird-dropping instances.
-- `dusty` is weaker than `panel`, with mAP50 = 0.511.
-- Overall validation mAP50 = 0.692 and mAP50-95 = 0.448.
+- Validation overall mAP50 was 0.692 and mAP50-95 was 0.448; test-set mAP50 was 0.609 and mAP50-95 was 0.381.
+- `panel` remained the strongest class on the held-out test set, with mAP50 = 0.913 and mAP50-95 = 0.685.
+- `cracked` dropped from validation mAP50 = 0.731 to test mAP50 = 0.495, indicating weaker generalization for defect localization/classification.
+- `dusty` was also weak on test, with mAP50 = 0.425 and recall = 0.354.
+- `bird_drop` remained difficult because only 3 test images contain 30 instances; recall improved from 0.155 on validation to 0.264 on test, but remains low and the very small image count makes this estimate unstable.
+- Overall, the baseline provides a fixed reference point for subsequent error analysis and model/data improvements.
 
 ### Next step
-Evaluate the best baseline checkpoint on the held-out `test` split, then perform class-wise error analysis before changing the dataset, augmentation strategy, model size, or training hyperparameters.
+Perform class-wise error analysis using the baseline predictions and saved plots, with particular attention to `cracked`, `dusty`, and the low-recall `bird_drop` class. Do not modify the dataset or training configuration until the main failure patterns are documented.
