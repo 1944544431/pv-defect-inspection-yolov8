@@ -54,5 +54,46 @@ Location: `dataset/processed/v1_clean`
 - Exact-hash overlap: 0 for all split pairs
 - Final audit status: VALID
 
-## Next experiment
-YOLOv8 baseline training on `dataset/processed/v1_clean/data.yaml`.
+## Experiment 1 — YOLOv8n Baseline
+
+### Configuration
+- Model: `yolov8n.pt` pretrained weights
+- Task: object detection
+- Image size: 640
+- Epochs: 100
+- Batch size: 8
+- Device: CUDA:0, NVIDIA GeForce RTX 3060 Laptop GPU (6144 MiB)
+- Workers: 2
+- Optimizer: AdamW selected automatically by `optimizer=auto`
+- Initial learning rate selected automatically: 0.00125
+- AMP: enabled and checks passed
+- Seed: 0
+- Ultralytics: 8.4.131
+- PyTorch: 2.5.1+cu121
+- Dataset: `dataset/processed/v1_clean/data.yaml`
+- Run directory: `runs/detect/runs/baseline_yolov8n_v1-2`
+
+### Training result
+- Training completed successfully: 100/100 epochs
+- Total training time: 2.149 hours
+- Model parameters: 3,011,628 during training; 3,006,428 after fusion during validation
+- Best checkpoint: `runs/detect/runs/baseline_yolov8n_v1-2/weights/best.pt`
+
+### Best checkpoint validation metrics
+| Class | Images | Instances | Precision | Recall | mAP50 | mAP50-95 |
+|---|---:|---:|---:|---:|---:|---:|
+| all | 950 | 2556 | 0.773 | 0.582 | 0.692 | 0.448 |
+| bird_drop | 3 | 30 | 1.000 | 0.155 | 0.598 | 0.307 |
+| cracked | 553 | 1457 | 0.642 | 0.764 | 0.731 | 0.370 |
+| dusty | 49 | 177 | 0.585 | 0.492 | 0.511 | 0.360 |
+| panel | 783 | 892 | 0.866 | 0.916 | 0.931 | 0.754 |
+
+### Baseline observations
+- The baseline completed without runtime or CUDA errors.
+- `panel` is the strongest class on validation, with mAP50 = 0.931 and mAP50-95 = 0.754.
+- `bird_drop` has very high precision but low recall (0.155), indicating many missed bird-dropping instances.
+- `dusty` is weaker than `panel`, with mAP50 = 0.511.
+- Overall validation mAP50 = 0.692 and mAP50-95 = 0.448.
+
+### Next step
+Evaluate the best baseline checkpoint on the held-out `test` split, then perform class-wise error analysis before changing the dataset, augmentation strategy, model size, or training hyperparameters.
