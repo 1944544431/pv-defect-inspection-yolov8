@@ -2,7 +2,7 @@
 
 ## Current Milestone
 
-**YOLOv8n baseline completed — test evaluation completed; ready for class-wise error analysis.**
+**YOLOv8n baseline and Experiment 2 completed — Gaussian blur showed limited benefit; ready for targeted next experiment.**
 
 ### Completed
 - Initialized project `pv-defect-inspection-yolov8`.
@@ -15,6 +15,9 @@
 - Completed final clean-dataset audit.
 - Trained the first YOLOv8n baseline for 100 epochs on CUDA:0.
 - Evaluated the best baseline checkpoint on the held-out `test` split.
+- Built and audited `dataset/processed/v2_blur_aug` with Gaussian-blurred training images.
+- Trained Experiment 2 with the same YOLOv8n training configuration.
+- Evaluated Experiment 2 on the same held-out `test` split.
 
 ### Final dataset statistics
 - Total images: 6371
@@ -35,11 +38,6 @@
 - Device: RTX 3060 Laptop GPU / CUDA:0
 - Ultralytics: 8.4.131
 - PyTorch: 2.5.1+cu121
-- Best checkpoint: `runs/detect/runs/baseline_yolov8n_v1-2/weights/best.pt`
-- Validation Precision: 0.773
-- Validation Recall: 0.582
-- Validation mAP50: 0.692
-- Validation mAP50-95: 0.448
 - Test Precision: 0.739
 - Test Recall: 0.517
 - Test mAP50: 0.609
@@ -47,5 +45,25 @@
 - Strongest class on test: `panel` (mAP50 0.913)
 - Main test weaknesses: `cracked` mAP50 0.495, `dusty` mAP50 0.425, `bird_drop` recall 0.264
 
+### Experiment 2 — Gaussian blur augmentation
+- Model: `yolov8n.pt`
+- Additional training images: 742 Gaussian-blurred images generated from 30% of train images containing `cracked`
+- Validation/test data unchanged from v1_clean
+- Test Precision: 0.693
+- Test Recall: 0.538
+- Test mAP50: 0.611
+- Test mAP50-95: 0.401
+- Overall mAP50 delta vs baseline: +0.002
+- Overall mAP50-95 delta vs baseline: +0.020
+- Overall precision delta: -0.046
+- Overall recall delta: +0.021
+- `cracked` mAP50: 0.495 → 0.525
+- `cracked` mAP50-95: 0.253 → 0.272
+- `dusty` mAP50: 0.425 → 0.376
+- `panel` remained the strongest class but mAP50 decreased slightly: 0.913 → 0.903
+
+### Current conclusion
+Gaussian blur is not a broad improvement strategy for this dataset. It produced a very small overall mAP50 gain and a modest mAP50-95 gain, improved `cracked` somewhat, but degraded `dusty` and reduced overall precision. `bird_drop` results remain unstable because the test set contains only 3 images.
+
 ### Next step
-Perform class-wise error analysis using the baseline predictions and saved plots, especially for `cracked`, `dusty`, and `bird_drop`. Do not change the dataset, augmentation strategy, model size, or hyperparameters until the failure patterns are documented.
+Design a new single-factor experiment based on the observed class-wise failure modes. Prioritize the weak `dusty` class and avoid stacking multiple changes into one experiment.
