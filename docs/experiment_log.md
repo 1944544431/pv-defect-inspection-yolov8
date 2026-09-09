@@ -112,5 +112,73 @@ The held-out test split was evaluated using the same best checkpoint without ret
 - `bird_drop` remained difficult because only 3 test images contain 30 instances; recall improved from 0.155 on validation to 0.264 on test, but remains low and the very small image count makes this estimate unstable.
 - Overall, the baseline provides a fixed reference point for subsequent error analysis and model/data improvements.
 
+## Experiment 2 — Gaussian Blur Augmentation
+
+### Configuration
+- Model: `yolov8n.pt` pretrained weights
+- Task: object detection
+- Image size: 640
+- Epochs: 100
+- Batch size: 8
+- Device: CUDA:0, NVIDIA GeForce RTX 3060 Laptop GPU (6144 MiB)
+- Workers: 2
+- Optimizer: AdamW selected automatically by `optimizer=auto`
+- Initial learning rate selected automatically: 0.00125
+- AMP: enabled
+- Seed: 0 for training; augmentation dataset generation seed: 42
+- Ultralytics: 8.4.131
+- PyTorch: 2.5.1+cu121
+- Dataset: `dataset/processed/v2_blur_aug/data.yaml`
+- Base dataset: `dataset/processed/v1_clean`
+- Training augmentation dataset: 742 additional Gaussian-blurred images selected from 2474 train images containing `cracked` (30%)
+- Validation and test splits were copied unchanged from `v1_clean`.
+- Augmentation operation: Gaussian blur only, using 3x3 or 5x5 kernels.
+- Augmentation manifest: `dataset/processed/v2_blur_aug/blur_aug_manifest.csv`
+- v2 dataset audit: VALID; 7113 images; cross-split exact duplicate groups = 0; missing labels = 0; invalid/orphan annotation issues = 0.
+- Run directory: `runs/detect/runs/yolov8n_exp2_blur`
+
+### Training result
+- Training completed successfully: 100/100 epochs
+- Total training time: 2.286 hours
+- Best checkpoint: `runs/detect/runs/yolov8n_exp2_blur/weights/best.pt`
+
+### Best checkpoint validation metrics
+| Class | Images | Instances | Precision | Recall | mAP50 | mAP50-95 |
+|---|---:|---:|---:|---:|---:|---:|
+| all | 950 | 2556 | 0.786 | 0.625 | 0.689 | 0.429 |
+| bird_drop | 3 | 30 | 0.711 | 0.411 | 0.547 | 0.234 |
+| cracked | 553 | 1457 | 0.738 | 0.709 | 0.722 | 0.360 |
+| dusty | 49 | 177 | 0.795 | 0.480 | 0.558 | 0.372 |
+| panel | 783 | 892 | 0.900 | 0.900 | 0.929 | 0.750 |
+
+### Held-out test evaluation
+- Test split: `test` (921 images)
+- The test set is unchanged from `v1_clean` and contains 2528 instances.
+- Results directory: `runs/detect/yolov8n_exp2_blur_test`
+
+| Class | Images | Instances | Precision | Recall | mAP50 | mAP50-95 |
+|---|---:|---:|---:|---:|---:|---:|
+| all | 921 | 2528 | 0.693 | 0.538 | 0.611 | 0.401 |
+| bird_drop | 3 | 30 | 0.784 | 0.364 | 0.638 | 0.373 |
+| cracked | 596 | 1370 | 0.652 | 0.575 | 0.525 | 0.272 |
+| dusty | 45 | 178 | 0.414 | 0.348 | 0.376 | 0.275 |
+| panel | 690 | 950 | 0.922 | 0.865 | 0.903 | 0.682 |
+
+### Comparison with baseline
+| Metric | Baseline Test | Experiment 2 Test | Delta |
+|---|---:|---:|---:|
+| Precision | 0.739 | 0.693 | -0.046 |
+| Recall | 0.517 | 0.538 | +0.021 |
+| mAP50 | 0.609 | 0.611 | +0.002 |
+| mAP50-95 | 0.381 | 0.401 | +0.020 |
+
+### Experiment 2 observations
+- Gaussian blur produced a very small overall mAP50 increase (+0.002) and a larger mAP50-95 increase (+0.020), while precision decreased by 0.046 and recall increased by 0.021 on the held-out test set.
+- `cracked` improved from mAP50 = 0.495 to 0.525 and mAP50-95 = 0.253 to 0.272, but recall decreased slightly from 0.581 to 0.575.
+- `dusty` deteriorated substantially on test: mAP50 decreased from 0.425 to 0.376 and precision from 0.452 to 0.414, while recall remained nearly unchanged (0.354 to 0.348).
+- `panel` changed little overall and remained the strongest class, although mAP50 decreased from 0.913 to 0.903.
+- `bird_drop` metrics improved in mAP50 and mAP50-95, but the test set contains only 3 images, so this result should be treated as unstable evidence rather than a strong conclusion.
+- Conclusion: Gaussian blur is not a broad improvement strategy for this dataset. It provides a modest positive effect for `cracked` and overall mAP50-95, but the gain is small and comes with a notable precision trade-off and a clear degradation on `dusty`.
+
 ### Next step
-Perform class-wise error analysis using the baseline predictions and saved plots, with particular attention to `cracked`, `dusty`, and the low-recall `bird_drop` class. Do not modify the dataset or training configuration until the main failure patterns are documented.
+Do not stack additional augmentations or loss changes onto this experiment. Use the observed class-wise behavior to design the next single-factor experiment, with priority on the weak `dusty` class and the limited `cracked` generalization gain.
