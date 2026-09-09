@@ -258,3 +258,79 @@ The held-out test split was evaluated using the best YOLOv8s checkpoint without 
 
 ### Next step
 Use YOLOv8s as the stronger baseline for the next single-factor experiment. Prioritize targeted improvement of `dusty` and `cracked`, while avoiding simultaneous changes to model size, augmentation, and loss settings.
+
+## Experiment 4 — Higher Input Resolution (832)
+
+### Configuration
+- Model: `yolov8s.pt` pretrained weights
+- Task: object detection
+- Image size: 832
+- Epochs: 100
+- Batch size: 4
+- Device: CUDA:0, NVIDIA GeForce RTX 3060 Laptop GPU (6144 MiB)
+- Workers: 2
+- Optimizer: AdamW selected automatically by `optimizer=auto`
+- Initial learning rate selected automatically: 0.00125
+- AMP: enabled and checks passed
+- Seed: 0
+- Ultralytics: 8.4.131
+- PyTorch: 2.5.1+cu121
+- Dataset: `dataset/processed/v1_clean/data.yaml`
+- Purpose: test whether higher input resolution improves detection of fine-grained defects while keeping the YOLOv8s model and dataset fixed.
+- Run directory: `runs/detect/runs/yolov8s_exp4_832`
+
+### Training result
+- Training completed successfully: 100/100 epochs
+- Total training time: 4.322 hours
+- Model parameters: 11,137,148 during training; 11,127,132 after fusion
+- Model compute: 28.4 GFLOPs
+- Best checkpoint: `runs/detect/runs/yolov8s_exp4_832/weights/best.pt`
+
+### Best checkpoint validation metrics
+| Class | Images | Instances | Precision | Recall | mAP50 | mAP50-95 |
+|---|---:|---:|---:|---:|---:|---:|
+| all | 950 | 2556 | 0.705 | 0.653 | 0.696 | 0.435 |
+| bird_drop | 3 | 30 | 0.641 | 0.467 | 0.550 | 0.264 |
+| cracked | 553 | 1457 | 0.616 | 0.743 | 0.724 | 0.340 |
+| dusty | 49 | 177 | 0.725 | 0.476 | 0.573 | 0.377 |
+| panel | 783 | 892 | 0.838 | 0.925 | 0.937 | 0.759 |
+
+### Held-out test evaluation
+The held-out test split was evaluated using the best YOLOv8s 832 checkpoint without retraining.
+
+- Test split: `test` (921 images)
+- Command: `yolo detect val` with `split=test`, `imgsz=832`, `batch=4`, `device=0`, `workers=2`, `plots=True`
+- Results directory: `runs/detect/yolov8s_exp4_832_test`
+
+| Class | Images | Instances | Precision | Recall | mAP50 | mAP50-95 |
+|---|---:|---:|---:|---:|---:|---:|
+| all | 921 | 2528 | 0.753 | 0.566 | 0.622 | 0.387 |
+| bird_drop | 3 | 30 | 1.000 | 0.457 | 0.609 | 0.274 |
+| cracked | 596 | 1370 | 0.609 | 0.589 | 0.539 | 0.271 |
+| dusty | 45 | 178 | 0.502 | 0.331 | 0.425 | 0.304 |
+| panel | 690 | 950 | 0.902 | 0.886 | 0.916 | 0.699 |
+
+### Comparison with Experiment 3 YOLOv8s at 640 on the held-out test set
+| Metric | Experiment 3 YOLOv8s 640 | Experiment 4 YOLOv8s 832 | Delta |
+|---|---:|---:|---:|
+| Precision | 0.737 | 0.753 | +0.016 |
+| Recall | 0.576 | 0.566 | -0.010 |
+| mAP50 | 0.626 | 0.622 | -0.004 |
+| mAP50-95 | 0.401 | 0.387 | -0.014 |
+| cracked mAP50 | 0.543 | 0.539 | -0.004 |
+| dusty mAP50 | 0.452 | 0.425 | -0.027 |
+| panel mAP50 | 0.914 | 0.916 | +0.002 |
+| bird_drop mAP50 | 0.596 | 0.609 | +0.013 |
+
+### Experiment 4 observations
+- Increasing the input resolution from 640 to 832 did not improve the held-out test mAP50 or mAP50-95 for the YOLOv8s model.
+- Overall test mAP50 decreased slightly from 0.626 to 0.622, and mAP50-95 decreased from 0.401 to 0.387.
+- Recall decreased from 0.576 to 0.566, although precision increased from 0.737 to 0.753.
+- `cracked` changed very little (mAP50 0.543 to 0.539), while `dusty` decreased from 0.452 to 0.425.
+- `panel` remained essentially unchanged and continued to be the strongest class, with mAP50 = 0.916.
+- `bird_drop` mAP50 increased from 0.596 to 0.609, but the test set contains only 3 images for this class, so this difference is not strong evidence of a general improvement.
+- The higher-resolution model required substantially more training time: 4.322 hours versus 2.411 hours for Experiment 3.
+- Conclusion: higher input resolution to 832 is not retained as an improvement strategy for the current dataset. The YOLOv8s 640 configuration remains the stronger baseline because it provides slightly better overall test performance at lower computational cost.
+
+### Next step
+Return to the YOLOv8s 640 baseline and investigate a single data- or loss-level change targeted at `dusty` and `cracked`. Do not combine multiple changes in the next experiment.
