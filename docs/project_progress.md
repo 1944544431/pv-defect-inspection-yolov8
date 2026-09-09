@@ -2,7 +2,7 @@
 
 ## Current Milestone
 
-**YOLOv8n baseline completed — ready for held-out test evaluation and error analysis.**
+**YOLOv8n baseline completed — test evaluation completed; ready for class-wise error analysis.**
 
 ### Completed
 - Initialized project `pv-defect-inspection-yolov8`.
@@ -14,6 +14,7 @@
 - Built `dataset/processed/v1_clean`.
 - Completed final clean-dataset audit.
 - Trained the first YOLOv8n baseline for 100 epochs on CUDA:0.
+- Evaluated the best baseline checkpoint on the held-out `test` split.
 
 ### Final dataset statistics
 - Total images: 6371
@@ -39,8 +40,12 @@
 - Validation Recall: 0.582
 - Validation mAP50: 0.692
 - Validation mAP50-95: 0.448
-- Strongest class: `panel` (mAP50 0.931)
-- Main weakness: `bird_drop` recall 0.155; `dusty` mAP50 0.511
+- Test Precision: 0.739
+- Test Recall: 0.517
+- Test mAP50: 0.609
+- Test mAP50-95: 0.381
+- Strongest class on test: `panel` (mAP50 0.913)
+- Main test weaknesses: `cracked` mAP50 0.495, `dusty` mAP50 0.425, `bird_drop` recall 0.264
 
 ### Next step
-Evaluate `best.pt` on the held-out `test` split and perform class-wise error analysis. Do not change the dataset, augmentation strategy, model size, or hyperparameters until the baseline test result and failure cases are documented.
+Perform class-wise error analysis using the baseline predictions and saved plots, especially for `cracked`, `dusty`, and `bird_drop`. Do not change the dataset, augmentation strategy, model size, or hyperparameters until the failure patterns are documented.
