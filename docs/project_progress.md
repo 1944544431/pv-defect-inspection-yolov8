@@ -2,7 +2,7 @@
 
 ## Current Milestone
 
-**Dataset v1 finalized — ready for YOLOv8 baseline training.**
+**YOLOv8n baseline completed — ready for held-out test evaluation and error analysis.**
 
 ### Completed
 - Initialized project `pv-defect-inspection-yolov8`.
@@ -13,6 +13,7 @@
 - Visually reviewed annotation conflicts and encoded the decisions in the final dataset builder.
 - Built `dataset/processed/v1_clean`.
 - Completed final clean-dataset audit.
+- Trained the first YOLOv8n baseline for 100 epochs on CUDA:0.
 
 ### Final dataset statistics
 - Total images: 6371
@@ -25,9 +26,21 @@
 - Missing labels: 0
 - Invalid/orphan annotation issues: 0
 
+### YOLOv8n baseline
+- Model: `yolov8n.pt`
+- Image size: 640
+- Epochs: 100
+- Batch: 8
+- Device: RTX 3060 Laptop GPU / CUDA:0
+- Ultralytics: 8.4.131
+- PyTorch: 2.5.1+cu121
+- Best checkpoint: `runs/detect/runs/baseline_yolov8n_v1-2/weights/best.pt`
+- Validation Precision: 0.773
+- Validation Recall: 0.582
+- Validation mAP50: 0.692
+- Validation mAP50-95: 0.448
+- Strongest class: `panel` (mAP50 0.931)
+- Main weakness: `bird_drop` recall 0.155; `dusty` mAP50 0.511
+
 ### Next step
-Train the first YOLOv8 baseline using:
-
-`dataset/processed/v1_clean/data.yaml`
-
-The baseline should be recorded before any model or data optimization so later improvements can be compared fairly.
+Evaluate `best.pt` on the held-out `test` split and perform class-wise error analysis. Do not change the dataset, augmentation strategy, model size, or hyperparameters until the baseline test result and failure cases are documented.
