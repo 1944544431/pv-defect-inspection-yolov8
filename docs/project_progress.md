@@ -2,7 +2,7 @@
 
 ## Current Milestone
 
-**YOLOv8n baseline + Gaussian blur Experiment 2 + YOLOv8s capacity Experiment 3 + higher-resolution Experiment 4 completed — 832px did not improve test performance; post-Experiment 4 error analysis and tiled/local-crop diagnostic completed; keep YOLOv8s@640 as the reference configuration and target local small-defect scale in Experiment 5.**
+**YOLOv8n baseline + Gaussian blur Experiment 2 + YOLOv8s capacity Experiment 3 + higher-resolution Experiment 4 completed — 832px did not improve test performance; post-Experiment 4 error analysis and tiled/local-crop diagnostic completed; v2_local_crop_aug built and audited; keep YOLOv8s@640 as the reference configuration for Experiment 5.**
 
 ### Completed
 - Initialized project `pv-defect-inspection-yolov8`.
@@ -27,6 +27,12 @@
 - Performed a four-way tiled/local-crop diagnostic on all 36 complete zero-prediction images.
 - Confirmed that `pv_crack-26` / `pv_crack-152` are retained as valid `cracked` hard examples after visual review rather than being automatically removed based on box size.
 - Quantified the `cracked` training-set size distribution to guide the next experiment.
+- Built `dataset/processed/v2_local_crop_aug` for Experiment 5.
+- v2_local_crop_aug adds 338 local-crop training images selected from 1125 training images containing small `cracked` targets, using a 30% selection fraction and seed 42.
+- Validation and test splits were copied unchanged from `v1_clean`.
+- Strict v2 annotation audit completed with zero invalid annotations across train/valid/test.
+- Hash audit of the generated v2 dataset found 0 duplicate image pairs.
+- Added reproducible scripts `scripts/build_local_crop_aug_dataset.py` and `scripts/audit_local_crop_aug_v2.py` to the repository.
 
 ### Final dataset statistics
 - Total images: 6371
@@ -142,8 +148,20 @@
 - Median area ratio: 0.0072998046875.
 - Mean area ratio: 0.1259765957.
 
+### Experiment 5 dataset — v2_local_crop_aug
+- Base dataset: `dataset/processed/v1_clean`.
+- Training candidate images containing a small `cracked` target (`area < 0.01`): 1125.
+- Selected candidates: 338 (30%, seed 42).
+- Generated local crops: 338; skipped: 0.
+- Crop strategy: approximately 60% of the original short-side, centered on a selected small cracked target, then resized to 640×640.
+- Resulting split sizes: train 4838, valid 950, test 921.
+- Strict annotation audit: 0 invalid annotations across train/valid/test.
+- Hash audit: 0 duplicate image pairs.
+- v2 class instance counts: train {bird_drop: 33, cracked: 7540, dusty: 868, panel: 4696}; valid {bird_drop: 30, cracked: 1457, dusty: 177, panel: 892}; test {bird_drop: 30, cracked: 1370, dusty: 178, panel: 950}.
+- `valid` and `test` remain unchanged copies of `v1_clean`.
+
 ### Current conclusion
-The strongest current reference configuration is YOLOv8s at 640px. Increasing model capacity from YOLOv8n to YOLOv8s produced a modest improvement, while Gaussian blur was not a broad improvement and 832px increased cost without improving held-out test performance. Error analysis now provides direct diagnostic evidence that local enlargement can recover many originally missed cracked images, while the residual misses remain very small and may also reflect weak visual cues or source-domain differences. Large-box `pv_crack-26` / `pv_crack-152` examples are retained as valid severe-crack samples based on visual review.
+The strongest current reference configuration is YOLOv8s at 640px. Increasing model capacity from YOLOv8n to YOLOv8s produced a modest improvement, while Gaussian blur was not a broad improvement and 832px increased cost without improving held-out test performance. Error analysis and the tiled diagnostic now provide direct evidence that small/localized cracked defects are an important source of misses: 27/36 complete zero-prediction images became detectable after local enlargement. The v2 local-crop training dataset has been created and passes the strict annotation audit.
 
 ### Next step
-Before Experiment 5, build a single-factor local-crop/small-object augmentation dataset from the unchanged `v1_clean` source. Keep validation/test unchanged, keep YOLOv8s@640 as the reference configuration, and compare against Experiment 3 using the same training/evaluation protocol.
+Train Experiment 5 on `dataset/processed/v2_local_crop_aug/data.yaml` using YOLOv8s at 640px with the same core training configuration as Experiment 3. Keep the held-out validation/test splits unchanged. Compare class-wise and overall metrics against Experiment 3, with particular attention to `cracked` recall, mAP50, mAP50-95, and any degradation in `panel` or `dusty`.
