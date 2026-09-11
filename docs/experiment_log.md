@@ -334,3 +334,98 @@ The held-out test split was evaluated using the best YOLOv8s 832 checkpoint with
 
 ### Next step
 Return to the YOLOv8s 640 baseline and investigate a single data- or loss-level change targeted at `dusty` and `cracked`. Do not combine multiple changes in the next experiment.
+
+## Experiment 5 — Local Crop Augmentation
+
+### Configuration
+
+* Model: `yolov8s.pt` pretrained weights
+* Task: object detection
+* Image size: 640
+* Epochs: 100
+* Batch size: 8
+* Device: CUDA:0, NVIDIA GeForce RTX 3060 Laptop GPU (6144 MiB)
+* Workers: 2
+* Cache: disabled (`cache=False`)
+* Optimizer: AdamW selected automatically by `optimizer=auto`
+* Initial learning rate selected automatically: 0.00125
+* AMP: enabled
+* Seed: 0
+* Ultralytics: 8.4.131
+* PyTorch: 2.5.1+cu121
+* Dataset: `dataset/processed/v2_local_crop_aug/data.yaml`
+* Base dataset: `dataset/processed/v1_clean`
+* Purpose: test whether local-crop training samples for small `cracked` targets improve the YOLOv8s@640 reference configuration.
+* Run directory: `runs/detect/runs/yolov8s_exp5_local_crop-2`
+
+### Experiment 5 dataset
+
+* Candidate training images containing small `cracked` targets (`area < 0.01`): 1125
+* Selected candidates: 338 (30%, seed 42)
+* Generated local crops: 338; skipped: 0
+* Original train images: 4500
+* Final train images: 4838
+* Valid images: 950
+* Test images: 921
+* Validation and test splits were copied unchanged from `v1_clean`.
+* Strict annotation audit: 0 invalid annotations.
+* Hash audit: 0 duplicate image pairs.
+* v2 training instances: `bird_drop` 33, `cracked` 7540, `dusty` 868, `panel` 4696
+
+### Training result
+
+* Training reached epoch 90 before a Windows DataLoader worker failure interrupted the run.
+* The environment was repaired and training was resumed from `weights/last.pt` for epochs 91–100.
+* The final run completed 100 epochs and produced the final `best.pt` checkpoint.
+* Best checkpoint: `runs/detect/runs/yolov8s_exp5_local_crop-2/weights/best.pt`
+
+### Best checkpoint validation metrics
+
+| Class     | Images | Instances | Precision | Recall | mAP50 | mAP50-95 |
+| --------- | -----: | --------: | --------: | -----: | ----: | -------: |
+| all       |    950 |      2556 |     0.774 |  0.688 | 0.719 |    0.453 |
+| bird_drop |      3 |        30 |     0.697 |  0.667 | 0.684 |    0.335 |
+| cracked   |    553 |      1457 |     0.709 |  0.706 | 0.719 |    0.345 |
+| dusty     |     49 |       177 |     0.807 |  0.475 | 0.531 |    0.368 |
+| panel     |    783 |       892 |     0.881 |  0.906 | 0.940 |    0.764 |
+
+### Held-out test evaluation
+
+* Test split: `test` (921 images)
+* Command: `yolo detect val` with `split=test`, `imgsz=640`, `batch=8`, `device=0`, `workers=2`, `plots=True`
+* Results directory: `runs/detect/runs/yolov8s_exp5_local_crop_test`
+
+| Class     | Images | Instances | Precision | Recall | mAP50 | mAP50-95 |
+| --------- | -----: | --------: | --------: | -----: | ----: | -------: |
+| all       |    921 |      2528 |     0.651 |  0.604 | 0.625 |    0.394 |
+| bird_drop |      3 |        30 |     0.665 |  0.595 | 0.656 |    0.331 |
+| cracked   |    596 |      1370 |     0.599 |  0.613 | 0.538 |    0.271 |
+| dusty     |     45 |       178 |     0.445 |  0.337 | 0.394 |    0.277 |
+| panel     |    690 |       950 |     0.896 |  0.873 | 0.913 |    0.696 |
+
+### Comparison with Experiment 3 YOLOv8s@640
+
+| Metric           | Experiment 3 | Experiment 5 |  Delta |
+| ---------------- | -----------: | -----------: | -----: |
+| Precision        |        0.737 |        0.651 | -0.086 |
+| Recall           |        0.576 |        0.604 | +0.028 |
+| mAP50            |        0.626 |        0.625 | -0.001 |
+| mAP50-95         |        0.401 |        0.394 | -0.007 |
+| cracked mAP50    |        0.543 |        0.538 | -0.005 |
+| cracked mAP50-95 |        0.280 |        0.271 | -0.009 |
+| dusty mAP50      |        0.452 |        0.394 | -0.058 |
+| panel mAP50      |        0.914 |        0.913 | -0.001 |
+
+### Experiment 5 observations
+
+* Local-crop augmentation did not improve the overall held-out test mAP50 or mAP50-95.
+* Overall recall increased from 0.576 to 0.604, but precision decreased substantially from 0.737 to 0.651.
+* `cracked` recall increased from 0.552 to 0.613, but `cracked` mAP50 slightly decreased from 0.543 to 0.538 and mAP50-95 decreased from 0.280 to 0.271.
+* `dusty` degraded notably, with test mAP50 decreasing from 0.452 to 0.394.
+* `panel` remained essentially unchanged, with mAP50 changing from 0.914 to 0.913.
+* The earlier tiled diagnostic remained useful evidence that local target scale affects detection difficulty, but generic local-crop augmentation was insufficient as an end-to-end solution.
+* Conclusion: this specific local-crop augmentation is not retained as an overall improvement strategy.
+
+### Next step
+
+Keep YOLOv8s@640 on `v1_clean` as the main reference. Do not stack another augmentation onto Experiment 5. The next experiment should isolate a different mechanism tied to the remaining `cracked` and `dusty` error analysis.
