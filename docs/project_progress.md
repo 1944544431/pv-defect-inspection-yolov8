@@ -2,7 +2,7 @@
 
 ## Current Milestone
 
-**YOLOv8n baseline + Gaussian blur Experiment 2 + YOLOv8s capacity Experiment 3 + higher-resolution Experiment 4 completed — 832px did not improve test performance; post-Experiment 4 error analysis and tiled/local-crop diagnostic completed; v2_local_crop_aug built and audited; keep YOLOv8s@640 as the reference configuration for Experiment 5.**
+**YOLOv8n baseline + Gaussian blur Experiment 2 + YOLOv8s capacity Experiment 3 + higher-resolution Experiment 4 + tiled/local error analysis + Experiment 5 local-crop augmentation completed. YOLOv8s@640 on `v1_clean` remains the strongest reference configuration.**
 
 ### Completed
 - Initialized project `pv-defect-inspection-yolov8`.
@@ -33,6 +33,8 @@
 - Strict v2 annotation audit completed with zero invalid annotations across train/valid/test.
 - Hash audit of the generated v2 dataset found 0 duplicate image pairs.
 - Added reproducible scripts `scripts/build_local_crop_aug_dataset.py` and `scripts/audit_local_crop_aug_v2.py` to the repository.
+- Trained Experiment 5 with YOLOv8s@640 using `v2_local_crop_aug`.
+- Evaluated Experiment 5 on the unchanged held-out test split.
 
 ### Final dataset statistics
 - Total images: 6371
@@ -160,8 +162,21 @@
 - v2 class instance counts: train {bird_drop: 33, cracked: 7540, dusty: 868, panel: 4696}; valid {bird_drop: 30, cracked: 1457, dusty: 177, panel: 892}; test {bird_drop: 30, cracked: 1370, dusty: 178, panel: 950}.
 - `valid` and `test` remain unchanged copies of `v1_clean`.
 
+### Experiment 5 — Local Crop Augmentation Result
+- Best checkpoint: `runs/detect/runs/yolov8s_exp5_local_crop-2/weights/best.pt`.
+- Test Precision: 0.651
+- Test Recall: 0.604
+- Test mAP50: 0.625
+- Test mAP50-95: 0.394
+- `cracked` test mAP50: 0.538; mAP50-95: 0.271
+- `dusty` test mAP50: 0.394
+- `panel` test mAP50: 0.913
+- Compared with Experiment 3: overall mAP50 -0.001, mAP50-95 -0.007, recall +0.028, precision -0.086, `cracked` mAP50 -0.005, `cracked` mAP50-95 -0.009, `dusty` mAP50 -0.058, `panel` mAP50 -0.001.
+- The run reached epoch 90 before a Windows DataLoader worker failed; the environment was repaired and training resumed from `last.pt` for epochs 91–100. The recovery is recorded in `docs/experiment5_local_crop.md`.
+- Conclusion: this specific local-crop augmentation did not improve the held-out test performance. It increased recall but substantially reduced precision and degraded `dusty`.
+
 ### Current conclusion
-The strongest current reference configuration is YOLOv8s at 640px. Increasing model capacity from YOLOv8n to YOLOv8s produced a modest improvement, while Gaussian blur was not a broad improvement and 832px increased cost without improving held-out test performance. Error analysis and the tiled diagnostic now provide direct evidence that small/localized cracked defects are an important source of misses: 27/36 complete zero-prediction images became detectable after local enlargement. The v2 local-crop training dataset has been created and passes the strict annotation audit.
+The strongest reference remains YOLOv8s at 640px on `v1_clean`. Model-capacity scaling from YOLOv8n to YOLOv8s helped, Gaussian blur was not a broad improvement, 832px increased cost without improving test performance, and generic local-crop augmentation did not improve the held-out test metrics. The tiled diagnostic still indicates that local target scale matters, but generic local crops alone are insufficient as an end-to-end intervention.
 
 ### Next step
-Train Experiment 5 on `dataset/processed/v2_local_crop_aug/data.yaml` using YOLOv8s at 640px with the same core training configuration as Experiment 3. Keep the held-out validation/test splits unchanged. Compare class-wise and overall metrics against Experiment 3, with particular attention to `cracked` recall, mAP50, mAP50-95, and any degradation in `panel` or `dusty`.
+Do not stack another augmentation onto Experiment 5. Return to the YOLOv8s@640 + `v1_clean` reference and analyze the remaining `cracked` and `dusty` errors more precisely before selecting the next single-factor intervention.
