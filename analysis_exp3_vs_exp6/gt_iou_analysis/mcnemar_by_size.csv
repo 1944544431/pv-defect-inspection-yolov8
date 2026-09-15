@@ -1,0 +1,6 @@
+﻿size_bin,GT,both_found,recovered_Exp6,lost_Exp6,missed_both,net,delta_percentage_points,McNemar_exact_p,significant_0.05,significant_0.01
+<0.1%,82,15,18,3,46,15,18.29268292682927,0.0014896392822265625,True,True
+0.1%-0.5%,550,485,18,31,16,-13,-2.3636363636363638,0.08543313315739454,False,False
+0.5%-2%,389,352,16,16,5,0,0.0,1.0,False,False
+2%-5%,167,101,40,7,19,33,19.760479041916167,1.0709118214435875e-06,True,True
+>=5%,269,239,16,11,3,5,1.858736059479554,0.44206833839416504,False,False

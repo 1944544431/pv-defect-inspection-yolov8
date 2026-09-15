@@ -5,7 +5,7 @@ ROOT = Path(r"D:\Other\pv-defect-inspection-yolov8")
 
 GT_DIR = ROOT / "dataset" / "processed" / "v1_clean" / "test" / "labels"
 IMG_DIR = ROOT / "dataset" / "processed" / "v1_clean" / "test" / "images"
-PRED_DIR = ROOT / "runs" / "detect" / "exp5_error_analysis" / "labels"
+PRED_DIR = ROOT / "runs" / "detect" / "runs" / "exp5_error_analysis" / "labels"
 
 OUT_DIR = ROOT / "runs" / "detect" / "exp5_full_missed_samples"
 OUT_DIR.mkdir(parents=True, exist_ok=True)

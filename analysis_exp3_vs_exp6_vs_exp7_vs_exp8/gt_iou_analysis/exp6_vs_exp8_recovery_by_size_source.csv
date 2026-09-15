@@ -1,0 +1,6 @@
+﻿baseline,size_bin,recovered_count,lost_count,net_gain,recovered_full,recovered_tile,lost_full,lost_tile
+Exp6,<0.1%,12,9,3,4,8,6,3
+Exp6,0.1%-0.5%,34,23,11,24,10,17,6
+Exp6,0.5%-2%,19,15,4,12,7,8,7
+Exp6,2%-5%,19,16,3,6,13,5,11
+Exp6,>=5%,12,18,-6,11,1,7,11
