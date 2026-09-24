@@ -35,3 +35,8 @@ outputs/
 # OS
 Thumbs.db
 .DS_Store
+
+# Generated analysis intermediates
+analysis_exp10_hardcase_visualization/
+analysis_exp3_selective_tile_v1/tile_images/
+prediction_results/
