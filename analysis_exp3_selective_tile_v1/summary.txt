@@ -1,0 +1,24 @@
+Exp3 Selective Tiling v1
+Trigger CONF = 0.2
+Cracked final CONF = 0.25
+Other final CONF = 0.3
+Tile size = 320
+Tile stride = 256
+Tile overlap = 0.2
+Triggered images = 359 / 921
+
+Cracked baseline:
+P=0.663673
+R=0.593431
+F1=0.626590
+TP=813
+FP=412
+FN=557
+
+Cracked selective tile:
+P=0.489464
+R=0.593431
+F1=0.536457
+TP=813
+FP=848
+FN=557

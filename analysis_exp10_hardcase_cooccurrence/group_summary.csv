@@ -1,0 +1,4 @@
+﻿group,image_count,image_percent,cracked_gt,mean_cracked_gt,median_cracked_gt,exp3_cracked_found_images,exp3_cracked_found_rate_percent,exp3_cracked_box_recall_percent,exp3_cracked_confusion,exp3_cracked_missed_gt,exp3_cracked_fp,exp10_cracked_found_images,exp10_cracked_found_rate_percent,exp10_cracked_box_recall_percent,exp10_cracked_confusion,exp10_cracked_missed_gt,exp10_cracked_fp,recovered_by_exp10,lost_by_exp10,both_found,missed_by_both,net_image_change,recall_change_pp
+cracked_only,11,10.0917,50,4.5455,4.0,4,36.3636,18.0,0,41,85,10,90.9091,48.0,0,26,46,6,0,4,1,6,30.0
+cracked_panel,90,82.5688,413,4.5889,4.0,76,84.4444,69.9758,8,116,130,83,92.2222,82.3245,4,69,91,7,0,76,7,7,12.3487
+cracked_dusty,8,7.3394,240,30.0,34.0,7,87.5,21.25,0,189,25,7,87.5,49.1667,0,122,44,0,0,7,1,0,27.9167

@@ -1,0 +1,13 @@
+﻿model,direction,gt_class,predicted_class,count,mean_iou,mean_conf
+Exp10,FP_over_wrong_GT,panel,cracked,34,0.9863092269262966,0.7394693774335525
+Exp10,FP_over_wrong_GT,cracked,panel,28,0.9503627508961365,0.6619583261864526
+Exp10,GT_missed_by_wrong_class,panel,cracked,28,0.9813847514907174,0.8256738973515374
+Exp10,GT_missed_by_wrong_class,cracked,panel,26,0.9621764841603214,0.7855439724830481
+Exp10,FP_over_wrong_GT,panel,dusty,8,0.7629997396314143,0.3087812587618828
+Exp10,GT_missed_by_wrong_class,panel,dusty,6,0.7618399789044717,0.3125415841738383
+Exp3,FP_over_wrong_GT,panel,cracked,25,0.9913913114932099,0.7530385899543762
+Exp3,GT_missed_by_wrong_class,panel,cracked,24,0.9909777355150351,0.8312497176229954
+Exp3,GT_missed_by_wrong_class,cracked,panel,14,0.9902443112117393,0.9249516980988639
+Exp3,FP_over_wrong_GT,cracked,panel,10,0.9641411839448975,0.7831891387701034
+Exp3,FP_over_wrong_GT,panel,dusty,1,0.8681338854063325,0.4143948256969452
+Exp3,GT_missed_by_wrong_class,panel,dusty,1,0.8681338854063325,0.4143948256969452

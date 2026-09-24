@@ -1,0 +1,2 @@
+﻿test_images,cracked_gt,exp3_hit,exp10_hit,both_found,recovered_by_exp10,lost_by_exp10,missed_by_both,exp3_recall,exp10_recall,mcnemar_exact_p
+921,1370,1045,1099,989,110,56,215,0.7627737226277372,0.8021897810218979,3.357538203292197e-05
