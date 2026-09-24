@@ -1,64 +1,20 @@
 # PV Defect Inspection with YOLOv8
 
 [![Python](https://img.shields.io/badge/Python-3.11-blue.svg)](https://www.python.org/)
-[![PyTorch](https://img.shields.io/badge/PyTorch-2.5.1%2Bcu121-ee4c2c.svg)](https://pytorch.org/)
+[![PyTorch](https://img.shields.io/badge/PyTorch-2.5.1-ee4c2c.svg)](https://pytorch.org/)
 [![Ultralytics](https://img.shields.io/badge/Ultralytics-YOLOv8-111F68.svg)](https://github.com/ultralytics/ultralytics)
-[![CUDA](https://img.shields.io/badge/CUDA-12.1-76B900.svg)](https://developer.nvidia.com/cuda-toolkit)
+[![GPU](https://img.shields.io/badge/GPU-RTX%203060%20Laptop-76B900.svg)](https://developer.nvidia.com/cuda-zone)
 
-> A YOLOv8-based computer vision project for automated photovoltaic (PV) module defect detection, with a focus on improving difficult **crack** cases through hard-case mining and targeted retraining.
+> A YOLOv8-based computer vision project for automated photovoltaic (PV) module defect detection, with a focused study on difficult crack cases and hard-case mining.
 
-## Overview
+## Highlights
 
-This project explores how to improve PV defect detection under difficult visual conditions rather than relying on a single training run.
+- **4-class detection:** `bird_drop`, `cracked`, `dusty`, `panel`
+- **Independent Test:** 921 images / 2,528 GT boxes / 1,370 cracked instances
+- **Main idea:** use error analysis to identify difficult samples, then retrain on a targeted hard-case subset
+- **Final candidate:** YOLOv8s + 640×640 + 5% hard-case oversampling
 
-The workflow follows a reproducible error-analysis loop:
-
-**Baseline → Error Analysis → Targeted Experiment → Independent Test → Failure Analysis → Hard-case Mining → Retraining → Final Comparison**
-
-The detector recognizes four classes:
-
-- `bird_drop`
-- `cracked`
-- `dusty`
-- `panel`
-
-The processed dataset contains **4,500 training images, 950 validation images, and 921 independent test images**. The independent Test split contains **2,528 ground-truth boxes**, including **1,370 cracked instances**.
-
-## Results
-
-### Independent Test — Standard Ultralytics Metrics
-
-The table below reports standard Ultralytics metrics on the unchanged 921-image Test split.
-
-| Experiment | Main idea | Overall mAP50 | Overall mAP50-95 | Cracked Recall | Cracked mAP50 | Cracked mAP50-95 |
-|---|---|---:|---:|---:|---:|---:|
-| **Exp3** | YOLOv8s + 640 baseline | 0.626 | **0.401** | 0.552 | 0.543 | 0.280 |
-| Exp6 | YOLOv8s + 1280 | **0.684** | 0.389 | **0.688** | **0.656** | 0.253 |
-| Exp9 | Small-crack-aware training | 0.560 | 0.354 | 0.588 | 0.529 | 0.271 |
-| **Exp10** | **Hard-case 5% oversampling** | 0.649 | 0.399 | 0.604 | 0.553 | **0.282** |
-
-Exp10 versus the Exp3 baseline:
-
-- Overall Recall: **0.576 → 0.645** (+6.9 pp)
-- Overall mAP50: **0.626 → 0.649** (+2.3 pp)
-- Cracked Recall: **0.552 → 0.604** (+5.2 pp)
-- Cracked mAP50: **0.543 → 0.553** (+1.0 pp)
-- Cracked mAP50-95: **0.280 → 0.282** (+0.2 pp)
-
-Exp10 also has a measurable trade-off: overall Precision decreases from **0.737 to 0.686**, and the `dusty` class becomes harder to detect. Therefore Exp10 is treated as a **crack-focused final candidate**, while Exp3 remains the historical baseline for all experiment comparisons.
-
-### Exp10 — Per-class Test Results
-
-| Class | Precision | Recall | mAP50 | mAP50-95 |
-|---|---:|---:|---:|---:|
-| bird_drop | 0.751 | 0.833 | 0.785 | 0.374 |
-| **cracked** | **0.678** | **0.604** | **0.553** | **0.282** |
-| dusty | 0.399 | 0.303 | 0.362 | 0.257 |
-| panel | 0.917 | 0.840 | 0.895 | 0.683 |
-
-## Qualitative Results
-
-### Sample Defect Images
+## Visual Results
 
 <p align="center">
   <img src="demo_images/demo_01.webp" width="31%" alt="PV defect sample 1">
@@ -71,82 +27,91 @@ Exp10 also has a measurable trade-off: overall Precision decreases from **0.737 
   <img src="demo_images/demo_06.webp" width="31%" alt="PV defect sample 6">
 </p>
 
-### Hard-case Recovery Examples
+Hard-case visualizations:
 
-Exp10 qualitative analysis includes **13 strict cases recovered by Exp10** and **9 persistent cases still missed by both Exp3 and Exp10** on the hard-case analysis subset.
+- [13 recovered cases](analysis_exp10_final_visualization/recovered_13/)
+- [9 persistent cases](analysis_exp10_final_visualization/persistent_9/)
 
-The visualization files are retained under:
+The qualitative images are used for error analysis and presentation; they are not additional Test-set metrics.
 
-- [`analysis_exp10_final_visualization/recovered_13/`](analysis_exp10_final_visualization/recovered_13/)
-- [`analysis_exp10_final_visualization/persistent_9/`](analysis_exp10_final_visualization/persistent_9/)
+## Independent Test Results
 
-These examples are used for error analysis rather than as an additional test benchmark.
+All headline values below are **standard Ultralytics Test metrics** on the unchanged Test split.
+
+| Experiment | Main idea | Overall mAP50 | Overall mAP50-95 | Cracked Recall | Cracked mAP50 | Cracked mAP50-95 |
+|---|---|---:|---:|---:|---:|---:|
+| **Exp3** | YOLOv8s + 640 baseline | 0.626 | **0.401** | 0.552 | 0.543 | 0.280 |
+| Exp6 | YOLOv8s + 1280 | **0.684** | 0.389 | **0.688** | **0.656** | 0.253 |
+| Exp9 | Small-crack-aware training | 0.560 | 0.354 | 0.588 | 0.529 | 0.271 |
+| **Exp10** | **Hard-case 5% oversampling** | 0.649 | 0.399 | 0.604 | 0.553 | **0.282** |
+
+### Exp3 → Exp10
+
+| Metric | Exp3 | Exp10 | Change |
+|---|---:|---:|---:|
+| Overall Precision | 0.737 | 0.686 | -5.1 pp |
+| Overall Recall | 0.576 | 0.645 | +6.9 pp |
+| Overall mAP50 | 0.626 | 0.649 | +2.3 pp |
+| Overall mAP50-95 | 0.401 | 0.399 | -0.2 pp |
+| Cracked Recall | 0.552 | 0.604 | +5.2 pp |
+| Cracked mAP50 | 0.543 | 0.553 | +1.0 pp |
+| Cracked mAP50-95 | 0.280 | 0.282 | +0.2 pp |
+
+Exp10 is **not an unconditional replacement** for Exp3. The independent Test shows improved cracked detection together with a broader four-class trade-off, especially for `dusty`.
+
+### Exp10 Per-class Test Metrics
+
+| Class | Precision | Recall | mAP50 | mAP50-95 |
+|---|---:|---:|---:|---:|
+| bird_drop | 0.751 | 0.833 | 0.785 | 0.374 |
+| **cracked** | **0.678** | **0.604** | **0.553** | **0.282** |
+| dusty | 0.399 | 0.303 | 0.362 | 0.257 |
+| panel | 0.917 | 0.840 | 0.895 | 0.683 |
 
 ## Method
 
-### 1. Establish a strong baseline
+### 1. Establish a baseline
 
-**Exp3 = YOLOv8s + 640×640 full-image inference**
+**Exp3 — YOLOv8s, 640×640 full-image inference**
 
-The baseline is intentionally kept fixed as the common reference for later experiments.
+A fixed baseline was established before testing alternative resolutions, augmentations, and inference strategies.
 
-### 2. Diagnose the failure modes
+### 2. Explore broad solutions
 
-Several directions were investigated:
+| Route | What was tested | Main finding |
+|---|---|---|
+| Resolution | Exp6, 1280×1280 | Better crack recall, but no clean replacement for the baseline |
+| Tiling | Exp7 / Exp8, 320×320 tiles | Small-target recovery, but large FP / localization trade-offs |
+| Targeted crops | Exp9, small-crack-aware training | Crack Recall increased, but Test mAP decreased |
 
-**Higher resolution — Exp6**
+These experiments were retained as evidence for why the project moved from global tuning to targeted error analysis.
 
-- YOLOv8s at 1280×1280
-- Improved cracked recall on the independent Test set
-- Also changed which images were detected, so higher resolution alone was not a sufficient replacement
+### 3. Mine hard cases
 
-**Full + Tile inference — Exp8**
+Baseline analysis on the 4,500-image training split identified:
 
-- Full image: 640×640
-- Tile: 320×320, resized to 640×640
-- 20% tile overlap
-- Increased small-target recall in custom GT-level analysis
-- Produced a very large candidate-box / false-positive burden
+- **6,486** cracked GTs
+- **241** missed cracked GTs
+- **1,094** weak-confidence cracked GTs
+- **109** selected hard-case images
 
-**Small-crack-aware training — Exp9**
+Hard-case composition:
 
-- Original training images: 4,500
-- Added targeted local crops: 1,451
-- Final training images: 5,951
-- Focused on cracked boxes occupying <0.5% of the image area
-- Increased cracked Recall, but independent-Test mAP decreased
-
-### 3. Mine hard cases from the baseline
-
-Instead of continuing global architecture or inference changes, the next step was to inspect where the baseline failed.
-
-On the 4,500-image training split:
-
-- Cracked GT: **6,486**
-- Missed cracked GT under the baseline analysis: **241**
-- Weak-confidence cracked GT: **1,094**
-- Hard-case training images selected: **109**
-
-The hard-case images were enriched for difficult cracked scenes. Their class composition was:
-
-| Hard-case group | Images | Share |
+| Group | Images | Share |
 |---|---:|---:|
 | cracked only | 11 | 10.1% |
 | cracked + panel | 90 | 82.6% |
 | cracked + dusty | 8 | 7.3% |
 
-### 4. Targeted hard-case retraining — Exp10
+### 4. Targeted retraining
 
-**Exp10 = YOLOv8s + 640×640 + hard-case 5% oversampling**
+**Exp10 — YOLOv8s + 640×640 + hard-case 5% oversampling**
 
-Training configuration:
-
-- Base model: `yolov8s.pt`
-- Image size: 640
+- Original train set: 4,500 images
+- Added hard-case copies: 225
+- Final train set: 4,725 images
 - Epochs: 100
 - Batch size: 8
-- Hard-case copies added: 225
-- Final train images: 4,725
 - Optimizer: Ultralytics `auto` → AdamW
 - Seed: 0
 - Deterministic: True
@@ -155,40 +120,55 @@ Best weights:
 
 `runs/detect/runs/yolov8s_exp10_hard5/weights/best.pt`
 
+Model weights are intentionally excluded from Git because of file size.
+
 ## Hard-case Analysis
 
-A targeted comparison on the **109 hard-case training images** showed how the model changed on the failure subset.
+The targeted 109-image training-subset comparison showed:
 
-> This is a training-subset diagnostic, not a formal Test metric.
-
-| Hard-case group | Exp3 cracked box recall | Exp10 cracked box recall | Change |
+| Hard-case group | Exp3 Recall | Exp10 Recall | Change |
 |---|---:|---:|---:|
 | cracked only | 18.00% | **48.00%** | +30.00 pp |
 | cracked + panel | 69.98% | **82.32%** | +12.35 pp |
 | cracked + dusty | 21.25% | **49.17%** | +27.92 pp |
 
-At the image level, the hard-case analysis found **13 images recovered by Exp10 and 0 images lost by Exp10** under the selected analysis rule.
+A strict qualitative selection contains:
 
-A separate qualitative review identified **9 persistent hard cases** where some cracked ground truths remained missed by both models.
+- **13 recovered cases**
+- **9 persistent hard cases**
+
+This subset is a diagnostic view of the model's failure mode, not a replacement for the independent Test evaluation.
+
+### Paired Exp3 vs Exp10 Test Analysis
+
+Using a separate GT-level one-to-one matching protocol at IoU ≥ 0.50:
+
+- Both found: **989**
+- Recovered by Exp10: **110**
+- Lost by Exp10: **56**
+- Missed by both: **215**
+- Exact McNemar p-value: **3.36e-05**
+
+The paired gain is concentrated in cracks smaller than **0.5% of image area**.
+
+See the full [paired analysis](analysis/exp10_paired_test_analysis_2026-09-20.md).
 
 ## What Did Not Work
 
-The project keeps unsuccessful experiments because they explain how the final direction was chosen.
+| Experiment | Strategy | Why it was closed |
+|---|---|---|
+| Exp5 | Generic local-crop augmentation | No stable overall improvement |
+| Exp6 | 1280 full-image training | Recall improved, but per-image trade-offs remained |
+| Exp7 / Exp8 | Global tiling | Small-target benefit came with large localization / FP costs |
+| Exp9 | Small-crack-aware training | Crack Recall improved, but Test mAP decreased |
+| Confidence sweeps | Global / class-specific thresholds | Precision–Recall trade-off without reliable recovery of missed cracks |
+| Selective Tile v1 | Tiles only on difficult images | +0 cracked TP and +436 cracked FP |
 
-| Experiment | Approach | Main observation | Decision |
-|---|---|---|---|
-| Exp5 | Generic local-crop augmentation | No stable overall improvement | Stop |
-| Exp6 | 1280×1280 full-image training | Higher crack recall, but not a clear replacement | Stop |
-| Exp8 | Global Full + Tile inference | Recall potential but excessive candidate/FP burden | Stop |
-| Exp9 | Small-crack-aware training | Crack recall improved, mAP declined | Stop |
-| Conf sweep | Lower / class-specific confidence | Trades Precision for Recall; does not recover missed cracks reliably | Stop |
-| Selective Tile v1 | Trigger tiles only on difficult images | 0 new cracked TP, +436 cracked FP | Stop |
+The purpose of retaining these experiments is to show the decision process rather than only the final result.
 
-This makes the project less about "trying random YOLO settings" and more about **using error analysis to decide what to test next**.
+## Evaluation
 
-## Evaluation Notes
-
-Two metric families are kept separate:
+The project deliberately separates two evaluation layers.
 
 ### Standard Ultralytics Metrics
 
@@ -199,100 +179,74 @@ Used for the formal independent Test comparison:
 - mAP50
 - mAP50-95
 
-These are the headline model metrics.
-
 ### Custom GT-level Diagnostics
 
-Used for failure analysis and operating-point experiments:
+Used to study failure cases and operating points:
 
+- IoU ≥ 0.50 one-to-one GT/prediction matching
 - single-threshold TP / FP / FN
-- IoU = 0.50 matching
-- one-to-one GT/prediction matching
 - cracked GT-level Recall
-- paired per-image comparisons
+- paired per-image recovery analysis
+- exact McNemar tests
 
 Custom diagnostics are **not substituted for standard Ultralytics mAP**.
-
-For example, the paired Exp3 vs Exp10 Test analysis at CONF=0.001 / IoU=0.50 found:
-
-- Exp3 cracked GT hit: **1,045 / 1,370**
-- Exp10 cracked GT hit: **1,099 / 1,370**
-- Exp10 recovered from Exp3 misses: **110**
-- Exp10 lost from Exp3 hits: **56**
-- Exact McNemar p-value: **3.36e-05**
-
-This supports the observation that Exp10 recovers additional cracked cases, while aggregate metrics still need to be interpreted together with the four-class trade-offs.
 
 ## Reproduction
 
 ### Environment
 
 - Python 3.11
-- PyTorch 2.5.1+cu121
+- PyTorch 2.5.1 (CUDA-enabled installation)
 - Ultralytics 8.4.131
-- CUDA 12.1
 - NVIDIA GeForce RTX 3060 Laptop GPU
 
-Install the core framework:
+Install dependencies:
 
 ```bash
-pip install ultralytics==8.4.131
+pip install -r requirements.txt
 ```
 
-### Train the baseline
+The dataset and trained weights are intentionally not stored in the repository. Place the processed dataset at the path referenced by your local `data.yaml`.
+
+### Train the 640 baseline
 
 ```bash
-yolo detect train \
-  model=yolov8s.pt \
-  data=dataset/processed/v1_clean/data.yaml \
-  imgsz=640 \
-  epochs=100 \
-  batch=8 \
-  device=0 \
-  workers=4 \
-  project=runs \
-  name=exp3_baseline
+yolo detect train model=yolov8s.pt data=dataset/processed/v1_clean/data.yaml imgsz=640 epochs=100 batch=8 device=0 workers=4 project=runs name=exp3_baseline
 ```
 
 ### Evaluate on the independent Test split
 
 ```bash
-yolo detect val \
-  model=runs/detect/<run_name>/weights/best.pt \
-  data=dataset/processed/v1_clean/data.yaml \
-  split=test \
-  imgsz=640 \
-  batch=8 \
-  device=0 \
-  workers=4 \
-  project=runs \
-  name=test_results \
-  plots=True
+yolo detect val model=runs/detect/<run_name>/weights/best.pt data=dataset/processed/v1_clean/data.yaml split=test imgsz=640 batch=8 device=0 workers=4 project=runs name=test_results plots=True
 ```
 
-### Run the final Exp10 model
+For the exact Exp10 training and Test protocol, use the [Exp10 training record](analysis/exp10_training_result_2026-09-20.md) and [Exp10 Test record](analysis/exp10_test_result_2026-09-20.md).
 
-The project records the reproducible model path as:
+## Documentation
 
-`runs/detect/runs/yolov8s_exp10_hard5/weights/best.pt`
-
-The trained weights are intentionally not committed to Git because model files are large.
+- [Experiment map](docs/experiment-map.md)
+- [Experiment convergence](analysis/experiment_convergence_2026-09-17.md)
+- [Exp10 training result](analysis/exp10_training_result_2026-09-20.md)
+- [Exp10 independent Test result](analysis/exp10_test_result_2026-09-20.md)
+- [Exp3 vs Exp10 paired analysis](analysis/exp10_paired_test_analysis_2026-09-20.md)
+- [Final Test protocol](analysis/final_test_results.md)
+- [Final model inference guide](analysis/final_model_inference_2026-09-17.md)
 
 ## Repository Structure
 
 ```text
 pv-defect-inspection-yolov8/
 ├── README.md
-├── dataset/
-│   └── processed/
-│       └── v1_clean/
-│           └── data.yaml
+├── requirements.txt
 ├── demo_images/
+├── docs/
+│   └── experiment-map.md
 ├── analysis/
 │   ├── experiment_convergence_2026-09-17.md
-│   ├── final_test_results.md
+│   ├── exp10_training_result_2026-09-20.md
 │   ├── exp10_test_result_2026-09-20.md
-│   └── exp10_training_result_2026-09-20.md
+│   ├── exp10_paired_test_analysis_2026-09-20.md
+│   └── final_test_results.md
 ├── analysis_exp3_vs_exp10_test/
 ├── analysis_exp3_exp10_allclass_test/
 ├── analysis_exp10_hardcase_composition/
@@ -308,30 +262,20 @@ pv-defect-inspection-yolov8/
 ├── exp10_generate_missing_persistent.py
 ├── exp10_finalize_visualization_summary.py
 ├── generate_exp9_smallcrack_dataset.py
-├── exp3_selective_tile_v1.py
-├── exp7_tiled_predict.py
-├── exp8_hybrid_predict.py
 └── .gitignore
 ```
 
-## Key Takeaways
+Historical experiment and analysis scripts remain in the repository for reproducibility. Generated intermediates, training outputs, datasets, and model weights are excluded through `.gitignore`.
 
-1. **The main bottleneck was not simply input resolution.** The baseline's difficult cracked cases were concentrated in a small, identifiable subset.
-2. **Global inference tricks had clear trade-offs.** Tiling and confidence tuning could move the Precision/Recall operating point, but did not provide a clean solution to missed cracks.
-3. **Hard-case mining gave a more targeted improvement path.** Exp10 improved cracked Recall and mAP on the unchanged independent Test split while preserving the same YOLOv8s + 640 inference setting.
-4. **Evaluation was treated as an engineering problem.** Official metrics, custom diagnostics, paired comparisons, and qualitative failure inspection were kept separate and used for different questions.
+## Takeaways
 
-## Project Status
+1. Difficult crack detection was better addressed through **targeted error analysis** than through unlimited global hyperparameter tuning.
+2. Higher resolution and tiling exposed useful mechanisms, but both introduced deployment or localization trade-offs.
+3. Hard-case oversampling improved cracked detection on the unchanged independent Test split while keeping the same YOLOv8s + 640 inference setup.
+4. The project treats **experiment design, failure analysis, and reproducibility** as first-class parts of the computer vision workflow.
 
-The current experiment stage is **converged**. The project is now focused on:
+## Status
 
-- reproducible evaluation
-- hard-case analysis
-- qualitative visualization
-- documentation and presentation
+**Experiment stage: converged.**
 
-Rather than adding more experiments without a clear failure-mode hypothesis, the next practical step is to improve deployment packaging, inference UX, and presentation.
-
-## License
-
-No open-source license has been added yet.
+The current focus is reproducible inference, qualitative presentation, documentation, and portfolio preparation rather than adding experiments without a new failure-mode hypothesis.
