@@ -1,0 +1,11 @@
+# Core runtime
+ultralytics==8.4.131
+torch==2.5.1
+torchvision==0.20.1
+
+# Data / image processing
+numpy
+opencv-python
+Pillow
+pandas
+matplotlib
