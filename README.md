@@ -235,13 +235,13 @@ This supports the observation that Exp10 recovers additional cracked cases, whil
 
 Install the core framework:
 
-``BT__bash
+```bash
 pip install ultralytics==8.4.131
-``BT__
+```
 
 ### Train the baseline
 
-``BT__bash
+```bash
 yolo detect train \
   model=yolov8s.pt \
   data=dataset/processed/v1_clean/data.yaml \
@@ -252,11 +252,11 @@ yolo detect train \
   workers=4 \
   project=runs \
   name=exp3_baseline
-``BT__
+```
 
 ### Evaluate on the independent Test split
 
-``BT__bash
+```bash
 yolo detect val \
   model=runs/detect/<run_name>/weights/best.pt \
   data=dataset/processed/v1_clean/data.yaml \
@@ -268,7 +268,7 @@ yolo detect val \
   project=runs \
   name=test_results \
   plots=True
-``BT__
+```
 
 ### Run the final Exp10 model
 
@@ -280,7 +280,7 @@ The trained weights are intentionally not committed to Git because model files a
 
 ## Repository Structure
 
-``BT__text
+```text
 pv-defect-inspection-yolov8/
 ├── README.md
 ├── dataset/
@@ -312,7 +312,7 @@ pv-defect-inspection-yolov8/
 ├── exp7_tiled_predict.py
 ├── exp8_hybrid_predict.py
 └── .gitignore
-``BT__
+```
 
 ## Key Takeaways
 
