@@ -22,6 +22,12 @@ SOFTWARE.
 
 ---
 
-Dataset images and demo files are used for academic and portfolio purposes only.
-The code is licensed under MIT. Dataset copyright belongs to the original
-data providers.
+Scope of this license:
+
+- The MIT License above applies ONLY to the source code in this repository
+  (all .py files and other code artifacts).
+- Dataset images, demo images, and any sample data are NOT covered by the
+  MIT License. They remain the property of their original data providers
+  and are redistributed here for academic and portfolio purposes only.
+- Anyone reusing the dataset or demo images must verify the license of the
+  original data source.

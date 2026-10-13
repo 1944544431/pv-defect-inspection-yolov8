@@ -307,6 +307,6 @@ The current focus is reproducible inference, qualitative presentation, documenta
 
 ## License
 
-This project is released under the [MIT License](LICENSE).
+**Source code:** released under the [MIT License](LICENSE).
 
-Dataset images and demo files are used for academic and portfolio purposes only. Dataset copyright belongs to the original data providers.
+**Dataset, demo images, and sample data:** NOT covered by the MIT License. They remain the property of their original data providers and are redistributed here for academic and portfolio purposes only. If you plan to reuse the dataset or demo images, verify the license of the original data source first.
