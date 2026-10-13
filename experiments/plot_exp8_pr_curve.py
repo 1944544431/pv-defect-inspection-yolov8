@@ -42,7 +42,7 @@ import matplotlib.pyplot as plt
 # ============================================================
 
 PRED_JSON = (
-    str(Path(__file__).resolve().parent.parent)
+    str(Path(__file__).resolve().parent.parent) +
     r"\runs\detect\runs\final_standard_metrics"
     r"\exp8_test\predictions.json"
 )
