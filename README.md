@@ -43,6 +43,8 @@ Use `--device cpu` if no NVIDIA GPU is available.
 
 Outputs: annotated images + `predictions.csv` in `prediction_results/`.
 
+> **Note:** The Quick Start is for inference demonstration only. The reported Test metrics (mAP, Recall) were obtained using the Ultralytics validation protocol documented in the experiment records, not by running `predict.py`.
+
 ## Visual Results
 
 <p align="center">
