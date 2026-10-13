@@ -3,7 +3,6 @@ import hashlib
 from collections import Counter
 
 ROOT = Path(__file__).resolve().parents[1] / "dataset" / "processed" / "v2_local_crop_aug"
-_local_crop_aug")
 
 
 def file_hash(path):
