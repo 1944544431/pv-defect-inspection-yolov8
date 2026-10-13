@@ -1,725 +1,202 @@
-import os
-import csv
+# -*- coding: utf-8 -*-
+"""YOLOv8 photovoltaic defect inference: full-image, tiled, or hybrid.
+
+Full-image is the default and matches the inference *mode* of the standard
+Exp10 evaluation. This script is a demonstration tool, not an mAP evaluator.
+"""
 import argparse
+import csv
+from pathlib import Path
+
 import cv2
 import numpy as np
-from ultralytics import YOLO
 
+PROJECT_ROOT = Path(__file__).resolve().parent
+DEFAULT_MODEL = PROJECT_ROOT / 'runs' / 'detect' / 'runs' / 'yolov8s_exp10_hard5' / 'weights' / 'best.pt'
+DEFAULT_OUTPUT = PROJECT_ROOT / 'prediction_results'
+IMAGE_EXTS = {'.jpg', '.jpeg', '.png', '.bmp', '.webp'}
+CSV_FIELDS = ['image', 'source', 'x1', 'y1', 'x2', 'y2', 'conf', 'class_id']
 
-# ============================================================
-# 默认配置
-# ============================================================
-
-PROJECT_ROOT = r"D:\Other\pv-defect-inspection-yolov8"
-
-MODEL_PATH = os.path.join(
-    PROJECT_ROOT,
-    r"runs\detect\runs\yolov8s_exp3_capacity\weights\best.pt"
-)
-
-DEFAULT_OUTPUT = os.path.join(
-    PROJECT_ROOT,
-    "prediction_results"
-)
-
-TILE_SIZE = 320
-OVERLAP = 0.20
-STRIDE = int(TILE_SIZE * (1 - OVERLAP))
-
-MODEL_IMGSZ = 640
-NMS_IOU = 0.50
-DEVICE = 0
-
-
-# ============================================================
-# Tile位置
-# ============================================================
 
 def make_positions(length, tile_size, stride):
-
-    positions = []
-    pos = 0
-
-    while True:
-        positions.append(pos)
-
-        if pos + tile_size >= length:
-            break
-
-        next_pos = pos + stride
-
-        if next_pos + tile_size > length:
-            next_pos = length - tile_size
-
-        if next_pos == pos:
-            break
-
-        pos = next_pos
-
-    return sorted(set(positions))
+    """Return nonnegative start coordinates, including the right/bottom edge."""
+    if length <= 0 or tile_size <= 0 or stride <= 0:
+        raise ValueError('length, tile_size and stride must be positive')
+    if length <= tile_size:
+        return [0]
+    end = length - tile_size
+    return sorted(set(list(range(0, end + 1, stride)) + [end]))
 
 
-# ============================================================
-# 生成Tile
-# ============================================================
-
-def make_tiles(image):
-
+def make_tiles(image, tile_size=320, overlap=0.20, imgsz=640):
+    if not (0 <= overlap < 1):
+        raise ValueError('overlap must be in [0,1)')
+    if tile_size <= 0 or imgsz <= 0:
+        raise ValueError('tile_size and imgsz must be positive')
+    stride = max(1, int(tile_size * (1 - overlap)))
     h, w = image.shape[:2]
-
-    xs = make_positions(
-        w,
-        TILE_SIZE,
-        STRIDE
-    )
-
-    ys = make_positions(
-        h,
-        TILE_SIZE,
-        STRIDE
-    )
-
     tiles = []
-
-    for y in ys:
-        for x in xs:
-
-            tile = image[
-                y:y + TILE_SIZE,
-                x:x + TILE_SIZE
-            ]
-
-            tile_resized = cv2.resize(
-                tile,
-                (MODEL_IMGSZ, MODEL_IMGSZ),
-                interpolation=cv2.INTER_LINEAR
-            )
-
-            tiles.append({
-                "image": tile_resized,
-                "x": x,
-                "y": y
-            })
-
+    for y in make_positions(h, tile_size, stride):
+        for x in make_positions(w, tile_size, stride):
+            crop = image[y:y + tile_size, x:x + tile_size]
+            ch, cw = crop.shape[:2]
+            if ch == 0 or cw == 0:
+                continue
+            tiles.append({'image': cv2.resize(crop, (imgsz, imgsz)),
+                          'x': x, 'y': y, 'tile_w': cw, 'tile_h': ch})
     return tiles
 
 
-# ============================================================
-# Class-aware NMS
-# ============================================================
-
-def class_aware_nms(predictions, conf_threshold, iou_threshold):
-
-    if not predictions:
-        return []
-
-    final_predictions = []
-
-    class_ids = sorted(
-        set(
-            int(p["class_id"])
-            for p in predictions
-        )
-    )
-
-    for cls_id in class_ids:
-
-        cls_preds = [
-            p for p in predictions
-            if int(p["class_id"]) == cls_id
-        ]
-
-        boxes = np.array([
-            [
-                p["x1"],
-                p["y1"],
-                p["x2"],
-                p["y2"]
-            ]
-            for p in cls_preds
-        ], dtype=np.float32)
-
-        scores = np.array([
-            p["conf"]
-            for p in cls_preds
-        ], dtype=np.float32)
-
-        # 只让正式阈值以上的框进入NMS
-        keep = scores >= conf_threshold
-
-        if not np.any(keep):
+def class_aware_nms(predictions, conf_threshold=0.25, iou_threshold=0.50):
+    selected = []
+    for cls_id in sorted({p['class_id'] for p in predictions}):
+        group = [p for p in predictions if p['class_id'] == cls_id and p['conf'] >= conf_threshold]
+        if not group:
             continue
+        boxes = [[float(p['x1']), float(p['y1']), float(p['x2'] - p['x1']),
+                  float(p['y2'] - p['y1'])] for p in group]
+        scores = [float(p['conf']) for p in group]
+        indices = cv2.dnn.NMSBoxes(boxes, scores, conf_threshold, iou_threshold)
+        for idx in np.asarray(indices).reshape(-1):
+            selected.append(group[int(idx)])
+    return sorted(selected, key=lambda p: p['conf'], reverse=True)
 
-        boxes = boxes[keep]
-        scores = scores[keep]
 
-        filtered_preds = [
-            p for p, k in zip(cls_preds, keep)
-            if k
-        ]
-
-        boxes_xywh = boxes.copy()
-        boxes_xywh[:, 2] -= boxes_xywh[:, 0]
-        boxes_xywh[:, 3] -= boxes_xywh[:, 1]
-
-        indices = cv2.dnn.NMSBoxes(
-            boxes_xywh.tolist(),
-            scores.tolist(),
-            conf_threshold,
-            iou_threshold
-        )
-
-        if len(indices) == 0:
+def unpack_result(result, name, source, offset_x=0, offset_y=0,
+                  scale_x=1.0, scale_y=1.0, original_shape=None):
+    out = []
+    if result.boxes is None or len(result.boxes) == 0:
+        return out
+    h, w = original_shape if original_shape is not None else (None, None)
+    xyxy = result.boxes.xyxy.detach().cpu().numpy()
+    scores = result.boxes.conf.detach().cpu().numpy()
+    classes = result.boxes.cls.detach().cpu().numpy().astype(int)
+    for (x1, y1, x2, y2), score, cls_id in zip(xyxy, scores, classes):
+        x1, x2 = x1 * scale_x + offset_x, x2 * scale_x + offset_x
+        y1, y2 = y1 * scale_y + offset_y, y2 * scale_y + offset_y
+        if w is not None:
+            x1, x2 = np.clip([x1, x2], 0, w)
+            y1, y2 = np.clip([y1, y2], 0, h)
+        if x2 <= x1 or y2 <= y1:
             continue
-
-        indices = np.array(
-            indices
-        ).reshape(-1)
-
-        for idx in indices:
-            final_predictions.append(
-                filtered_preds[int(idx)]
-            )
-
-    return final_predictions
+        out.append({'image': name, 'source': source, 'x1': float(x1), 'y1': float(y1),
+                    'x2': float(x2), 'y2': float(y2), 'conf': float(score),
+                    'class_id': int(cls_id)})
+    return out
 
 
-# ============================================================
-# Full-image预测
-# ============================================================
-
-def predict_full(
-    model,
-    image,
-    image_name,
-    conf
-):
-
-    result = model.predict(
-        source=image,
-        imgsz=MODEL_IMGSZ,
-        conf=conf,
-        device=DEVICE,
-        verbose=False
-    )[0]
-
-    predictions = []
-
-    if result.boxes is None:
-        return predictions
-
-    xyxy = result.boxes.xyxy.cpu().numpy()
-    confs = result.boxes.conf.cpu().numpy()
-    classes = result.boxes.cls.cpu().numpy()
-
-    for box, score, cls_id in zip(
-        xyxy,
-        confs,
-        classes
-    ):
-
-        x1, y1, x2, y2 = box
-
-        predictions.append({
-            "image": image_name,
-            "source": "full",
-            "x1": float(x1),
-            "y1": float(y1),
-            "x2": float(x2),
-            "y2": float(y2),
-            "conf": float(score),
-            "class_id": int(cls_id)
-        })
-
-    return predictions
+def collect_images(source):
+    source = Path(source)
+    if source.is_file():
+        if source.suffix.lower() not in IMAGE_EXTS:
+            raise ValueError(f'Unsupported image extension: {source}')
+        return [source]
+    if source.is_dir():
+        files = sorted(p for p in source.iterdir()
+                       if p.is_file() and p.suffix.lower() in IMAGE_EXTS)
+        if not files:
+            raise ValueError(f'No supported images in: {source}')
+        return files
+    raise FileNotFoundError(f'Image or folder not found: {source}')
 
 
-# ============================================================
-# Tile预测
-# ============================================================
-
-def predict_tiles(
-    model,
-    image,
-    image_name,
-    conf,
-    batch
-):
-
-    tiles = make_tiles(image)
-
-    tile_images = [
-        t["image"]
-        for t in tiles
-    ]
-
-    results = model.predict(
-        source=tile_images,
-        imgsz=MODEL_IMGSZ,
-        conf=conf,
-        device=DEVICE,
-        batch=batch,
-        verbose=False
-    )
-
-    predictions = []
-
-    scale_x = TILE_SIZE / MODEL_IMGSZ
-    scale_y = TILE_SIZE / MODEL_IMGSZ
-
-    h, w = image.shape[:2]
-
-    for tile_info, result in zip(
-        tiles,
-        results
-    ):
-
-        tile_x = tile_info["x"]
-        tile_y = tile_info["y"]
-
-        if result.boxes is None:
-            continue
-
-        xyxy = result.boxes.xyxy.cpu().numpy()
-        confs = result.boxes.conf.cpu().numpy()
-        classes = result.boxes.cls.cpu().numpy()
-
-        for box, score, cls_id in zip(
-            xyxy,
-            confs,
-            classes
-        ):
-
-            x1, y1, x2, y2 = box
-
-            # 640x640 tile -> 320x320原tile
-            x1 *= scale_x
-            x2 *= scale_x
-            y1 *= scale_y
-            y2 *= scale_y
-
-            # 映射回原图
-            x1 += tile_x
-            x2 += tile_x
-            y1 += tile_y
-            y2 += tile_y
-
-            # 限制在原图范围
-            x1 = max(0, min(w, x1))
-            x2 = max(0, min(w, x2))
-            y1 = max(0, min(h, y1))
-            y2 = max(0, min(h, y2))
-
-            if x2 <= x1 or y2 <= y1:
-                continue
-
-            predictions.append({
-                "image": image_name,
-                "source": "tile",
-                "x1": float(x1),
-                "y1": float(y1),
-                "x2": float(x2),
-                "y2": float(y2),
-                "conf": float(score),
-                "class_id": int(cls_id)
-            })
-
-    return predictions
-
-
-# ============================================================
-# 绘制结果
-# ============================================================
-
-def draw_predictions(
-    image,
-    predictions,
-    model_names
-):
-
+def draw_predictions(image, predictions, names):
     result = image.copy()
-
     for p in predictions:
-
-        x1 = int(round(p["x1"]))
-        y1 = int(round(p["y1"]))
-        x2 = int(round(p["x2"]))
-        y2 = int(round(p["y2"]))
-
-        conf = p["conf"]
-        cls_id = p["class_id"]
-
-        class_name = model_names.get(
-            cls_id,
-            str(cls_id)
-        )
-
-        label = (
-            f"{class_name} "
-            f"{conf:.2f}"
-        )
-
-        cv2.rectangle(
-            result,
-            (x1, y1),
-            (x2, y2),
-            (0, 255, 0),
-            2
-        )
-
-        (tw, th), _ = cv2.getTextSize(
-            label,
-            cv2.FONT_HERSHEY_SIMPLEX,
-            0.55,
-            1
-        )
-
-        text_y = max(
-            y1 - 6,
-            th + 4
-        )
-
-        cv2.rectangle(
-            result,
-            (x1, text_y - th - 4),
-            (x1 + tw + 4, text_y),
-            (0, 255, 0),
-            -1
-        )
-
-        cv2.putText(
-            result,
-            label,
-            (x1 + 2, text_y - 2),
-            cv2.FONT_HERSHEY_SIMPLEX,
-            0.55,
-            (0, 0, 0),
-            1,
-            cv2.LINE_AA
-        )
-
+        x1, y1, x2, y2 = [int(round(p[k])) for k in ('x1', 'y1', 'x2', 'y2')]
+        label = f"{names.get(p['class_id'], str(p['class_id']))} {p['conf']:.2f}"
+        cv2.rectangle(result, (x1, y1), (x2, y2), (0, 255, 0), 2)
+        (tw, th), _ = cv2.getTextSize(label, cv2.FONT_HERSHEY_SIMPLEX, 0.55, 1)
+        ty = max(y1 - 6, th + 4)
+        cv2.rectangle(result, (x1, ty - th - 4), (x1 + tw + 4, ty), (0, 255, 0), -1)
+        cv2.putText(result, label, (x1 + 2, ty - 2), cv2.FONT_HERSHEY_SIMPLEX,
+                    0.55, (0, 0, 0), 1, cv2.LINE_AA)
     return result
 
 
-# ============================================================
-# 获取输入图片
-# ============================================================
-
-def collect_images(source):
-
-    if os.path.isfile(source):
-
-        if source.lower().endswith(
-            (".jpg", ".jpeg", ".png", ".bmp", ".webp")
-        ):
-            return [source]
-
-        raise ValueError(
-            f"不是支持的图片文件：{source}"
-        )
-
-    if os.path.isdir(source):
-
-        files = []
-
-        for name in sorted(
-            os.listdir(source)
-        ):
-
-            if name.lower().endswith(
-                (".jpg", ".jpeg", ".png", ".bmp", ".webp")
-            ):
-                files.append(
-                    os.path.join(
-                        source,
-                        name
-                    )
-                )
-
-        if not files:
-            raise ValueError(
-                f"文件夹中没有图片：{source}"
-            )
-
-        return files
-
-    raise FileNotFoundError(
-        f"找不到输入：{source}"
-    )
+def predict_image(model, image, name, args):
+    predictions = []
+    h, w = image.shape[:2]
+    if args.mode in ('full', 'hybrid'):
+        result = model.predict(source=image, imgsz=args.imgsz, conf=args.conf,
+                               device=args.device, verbose=False)[0]
+        predictions += unpack_result(result, name, 'full', original_shape=(h, w))
+    if args.mode in ('tile', 'hybrid'):
+        tiles = make_tiles(image, args.tile_size, args.overlap, args.imgsz)
+        # Chunk explicitly: large input photos should not create a huge inference batch.
+        for start in range(0, len(tiles), args.batch):
+            group = tiles[start:start + args.batch]
+            results = model.predict(source=[t['image'] for t in group],
+                                    imgsz=args.imgsz, conf=args.conf, device=args.device,
+                                    batch=args.batch, verbose=False)
+            if len(results) != len(group):
+                raise RuntimeError('Tile prediction count does not match input count')
+            for t, res in zip(group, results):
+                predictions += unpack_result(res, name, 'tile', t['x'], t['y'],
+                                             t['tile_w'] / args.imgsz,
+                                             t['tile_h'] / args.imgsz, (h, w))
+    return class_aware_nms(predictions, args.conf, args.nms_iou)
 
 
-# ============================================================
-# 单图处理
-# ============================================================
+def parse_args():
+    parser = argparse.ArgumentParser(description='PV defect YOLOv8 image inference')
+    parser.add_argument('--model', default=str(DEFAULT_MODEL), help='Path to .pt model weights')
+    parser.add_argument('--source', required=True, help='Image or folder of images')
+    parser.add_argument('--output', default=str(DEFAULT_OUTPUT), help='Output directory')
+    parser.add_argument('--mode', choices=('full', 'tile', 'hybrid'), default='full',
+                        help='full is the default; tile/hybrid are exploratory')
+    parser.add_argument('--device', default='0', help='GPU index (0) or cpu')
+    parser.add_argument('--conf', type=float, default=0.25)
+    parser.add_argument('--batch', type=int, default=8)
+    parser.add_argument('--imgsz', type=int, default=640)
+    parser.add_argument('--tile-size', type=int, default=320)
+    parser.add_argument('--overlap', type=float, default=0.20)
+    parser.add_argument('--nms-iou', type=float, default=0.50)
+    args = parser.parse_args()
+    if not 0 < args.conf <= 1 or not 0 < args.nms_iou <= 1:
+        parser.error('conf and nms-iou must be in (0, 1]')
+    if args.batch <= 0 or args.imgsz <= 0 or args.tile_size <= 0:
+        parser.error('batch, imgsz and tile-size must be positive')
+    if not 0 <= args.overlap < 1:
+        parser.error('overlap must be in [0, 1)')
+    return args
 
-def process_image(
-    model,
-    image_path,
-    output_dir,
-    mode,
-    conf,
-    batch
-):
-
-    image = cv2.imread(
-        image_path
-    )
-
-    if image is None:
-        print(
-            f"[跳过] 无法读取：{image_path}"
-        )
-        return []
-
-    image_name = os.path.basename(
-        image_path
-    )
-
-    all_predictions = []
-
-    if mode in ("full", "hybrid"):
-
-        full_preds = predict_full(
-            model,
-            image,
-            image_name,
-            conf
-        )
-
-        all_predictions.extend(
-            full_preds
-        )
-
-    if mode in ("tile", "hybrid"):
-
-        tile_preds = predict_tiles(
-            model,
-            image,
-            image_name,
-            conf,
-            batch
-        )
-
-        all_predictions.extend(
-            tile_preds
-        )
-
-    predictions = class_aware_nms(
-        all_predictions,
-        conf,
-        NMS_IOU
-    )
-
-    # 绘图
-    class_names = {}
-
-    if hasattr(model, "names"):
-
-        if isinstance(
-            model.names,
-            dict
-        ):
-            class_names = model.names
-
-        else:
-            class_names = {
-                i: n
-                for i, n in enumerate(
-                    model.names
-                )
-            }
-
-    result_image = draw_predictions(
-        image,
-        predictions,
-        class_names
-    )
-
-    output_path = os.path.join(
-        output_dir,
-        image_name
-    )
-
-    cv2.imwrite(
-        output_path,
-        result_image
-    )
-
-    print(
-        f"{image_name}: "
-        f"{len(predictions)} detections"
-    )
-
-    return predictions
-
-
-# ============================================================
-# 主程序
-# ============================================================
 
 def main():
-
-    parser = argparse.ArgumentParser(
-        description="PV defect inspection prediction"
-    )
-
-    parser.add_argument(
-        "--source",
-        required=True,
-        help="图片或图片文件夹"
-    )
-
-    parser.add_argument(
-        "--output",
-        default=DEFAULT_OUTPUT,
-        help="输出文件夹"
-    )
-
-    parser.add_argument(
-        "--mode",
-        choices=[
-            "full",
-            "tile",
-            "hybrid"
-        ],
-        default="hybrid",
-        help="推理模式"
-    )
-
-    parser.add_argument(
-        "--conf",
-        type=float,
-        default=0.25,
-        help="confidence threshold"
-    )
-
-    parser.add_argument(
-        "--batch",
-        type=int,
-        default=8,
-        help="tile batch size"
-    )
-
-    parser.add_argument(
-        "--device",
-        type=int,
-        default=0,
-        help="GPU编号"
-    )
-
-    args = parser.parse_args()
-
-    global DEVICE
-    DEVICE = args.device
-
-    os.makedirs(
-        args.output,
-        exist_ok=True
-    )
-
-    print("=" * 70)
-    print("PV Defect Inspection Prediction")
-    print("=" * 70)
-
-    print("Model :", MODEL_PATH)
-    print("Source:", args.source)
-    print("Mode  :", args.mode)
-    print("Conf  :", args.conf)
-    print("Output:", args.output)
-
-    print("\n加载模型...")
-
-    model = YOLO(
-        MODEL_PATH
-    )
-
-    images = collect_images(
-        args.source
-    )
-
-    print(
-        f"图片数量：{len(images)}"
-    )
-
-    all_rows = []
-
-    for i, image_path in enumerate(
-        images,
-        start=1
-    ):
-
-        print(
-            f"\n[{i}/{len(images)}]"
-        )
-
-        predictions = process_image(
-            model,
-            image_path,
-            args.output,
-            args.mode,
-            args.conf,
-            args.batch
-        )
-
-        for p in predictions:
-            all_rows.append(p)
-
-    # --------------------------------------------------------
-    # 保存CSV
-    # --------------------------------------------------------
-
-    csv_path = os.path.join(
-        args.output,
-        "predictions.csv"
-    )
-
-    with open(
-        csv_path,
-        "w",
-        encoding="utf-8-sig",
-        newline=""
-    ) as f:
-
-        writer = csv.DictWriter(
-            f,
-            fieldnames=[
-                "image",
-                "source",
-                "x1",
-                "y1",
-                "x2",
-                "y2",
-                "conf",
-                "class_id"
-            ]
-        )
-
+    args = parse_args()
+    model_path = Path(args.model).expanduser().resolve()
+    if not model_path.is_file():
+        raise FileNotFoundError(f'Model weights not found: {model_path}\n'
+                                'Pass --model with the path to your own best.pt file.')
+    images = collect_images(args.source)
+    output = Path(args.output).expanduser().resolve()
+    output.mkdir(parents=True, exist_ok=True)
+    # Delay importing Ultralytics until after validating source and model paths.
+    from ultralytics import YOLO
+    model = YOLO(str(model_path))
+    names = model.names
+    if not isinstance(names, dict):
+        names = dict(enumerate(names))
+    print(f'Model: {model_path}\nSource: {args.source}\nMode: {args.mode}\n'
+          f'Device: {args.device}\nImages: {len(images)}\nOutput: {output}')
+    rows = []
+    for i, path in enumerate(images, 1):
+        image = cv2.imread(str(path))
+        if image is None:
+            print(f'[SKIP] Unable to read image: {path}')
+            continue
+        preds = predict_image(model, image, path.name, args)
+        annotated = draw_predictions(image, preds, names)
+        if not cv2.imwrite(str(output / path.name), annotated):
+            raise OSError(f'Unable to save image: {output / path.name}')
+        rows.extend(preds)
+        print(f'[{i}/{len(images)}] {path.name}: {len(preds)} detections')
+    with (output / 'predictions.csv').open('w', newline='', encoding='utf-8-sig') as f:
+        writer = csv.DictWriter(f, fieldnames=CSV_FIELDS)
         writer.writeheader()
-
-        writer.writerows(
-            all_rows
-        )
-
-    print("\n" + "=" * 70)
-    print("预测完成")
-    print("=" * 70)
-
-    print(
-        f"总图片：{len(images)}"
-    )
-
-    print(
-        f"总检测框：{len(all_rows)}"
-    )
-
-    print(
-        f"结果目录：{args.output}"
-    )
-
-    print(
-        f"CSV：{csv_path}"
-    )
+        writer.writerows(rows)
+    print(f'Finished. {len(rows)} detections; CSV: {output / "predictions.csv"}')
 
 
-if __name__ == "__main__":
+if __name__ == '__main__':
     main()
