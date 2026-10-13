@@ -274,16 +274,23 @@ pv-defect-inspection-yolov8/
 ├── docs/                      # experiment map and progress notes
 ├── analysis/                  # experiment logs (markdown)
 ├── scripts/                   # dataset building, auditing, and analysis tools
+├── experiments/               # historical one-off experiment scripts, kept for reproducibility
 ├── analysis_exp3_vs_exp10_test/
 ├── analysis_exp3_exp10_allclass_test/
 ├── analysis_exp10_hardcase_composition/
 ├── analysis_exp10_hardcase_cooccurrence/
 ├── analysis_exp10_final_visualization/
-├── experiments/               # historical one-off experiment scripts (to be archived)
 └── .gitignore
 ```
 
-Historical experiment scripts remain in the repository for reproducibility. Generated intermediates, training outputs, datasets, and model weights are excluded through `.gitignore`.
+**Key directories:**
+
+- `scripts/` — reusable tooling for dataset construction, auditing, and evaluation. Used during the initial data pipeline, not required to run the trained model.
+- `experiments/` — one-off experiment scripts (Exp5–Exp10, confidence sweeps, tiling, McNemar tests). Kept intentionally for reproducibility and error-analysis evidence.
+- `analysis/` — Markdown logs that record the design decisions behind each experiment.
+- `analysis_*/` — CSV and visualization outputs produced by the analysis scripts.
+
+Generated intermediates, training outputs, datasets, and model weights are excluded through `.gitignore`. Model weights are available from the [v1.0-exp10 release](https://github.com/1944544431/pv-defect-inspection-yolov8/releases/tag/v1.0-exp10).
 
 ## Takeaways
 
