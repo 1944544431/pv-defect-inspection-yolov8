@@ -233,13 +233,19 @@ This supports the observation that Exp10 recovers additional cracked cases, whil
 - CUDA 12.1
 - NVIDIA GeForce RTX 3060 Laptop GPU
 
-Install the core framework:
+Install PyTorch (CUDA 12.1 version) first:
 
 ```bash
-pip install ultralytics==8.4.131
+pip install torch==2.5.1+cu121 torchvision==0.20.1+cu121 torchaudio==2.5.1+cu121 --index-url https://download.pytorch.org/whl/cu121
 ```
 
-### Train the baseline
+Then install the remaining dependencies:
+
+```bash
+pip install -r requirements.txt
+```
+
+### Train the baseline (Exp3)
 
 ```bash
 yolo detect train \
@@ -254,11 +260,28 @@ yolo detect train \
   name=exp3_baseline
 ```
 
+### Train the hard-case model (Exp10)
+
+```bash
+yolo detect train \
+  model=yolov8s.pt \
+  data=dataset/processed/v1_exp10_hard5/data.yaml \
+  imgsz=640 \
+  epochs=100 \
+  batch=8 \
+  device=0 \
+  workers=2 \
+  project=runs \
+  name=yolov8s_exp10_hard5
+```
+
 ### Evaluate on the independent Test split
+
+Standard Ultralytics metrics:
 
 ```bash
 yolo detect val \
-  model=runs/detect/<run_name>/weights/best.pt \
+  model=runs/detect/runs/yolov8s_exp10_hard5/weights/best.pt \
   data=dataset/processed/v1_clean/data.yaml \
   split=test \
   imgsz=640 \
@@ -266,9 +289,20 @@ yolo detect val \
   device=0 \
   workers=4 \
   project=runs \
-  name=test_results \
+  name=final_exp10_test \
   plots=True
 ```
+
+Custom GT-level cracked diagnostics:
+
+```bash
+python evaluate_final_test.py \
+  --data dataset/processed/v1_clean/data.yaml \
+  --test-images dataset/processed/v1_clean/test/images \
+  --output runs/final_test_evaluation
+```
+
+The custom diagnostic uses a different protocol from Ultralytics mAP. See **Evaluation Notes** above.
 
 ### Run the final Exp10 model
 
@@ -276,13 +310,14 @@ The project records the reproducible model path as:
 
 `runs/detect/runs/yolov8s_exp10_hard5/weights/best.pt`
 
-The trained weights are intentionally not committed to Git because model files are large.
+The trained weights are intentionally not committed to Git because model files are large. Please download `best.pt` from the GitHub Releases page and place it at the path above before running inference.
 
 ## Repository Structure
 
 ```text
 pv-defect-inspection-yolov8/
 ├── README.md
+├── requirements.txt
 ├── dataset/
 │   └── processed/
 │       └── v1_clean/
