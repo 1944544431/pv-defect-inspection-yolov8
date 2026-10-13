@@ -62,8 +62,8 @@ Primary improvement target: cracked Recall, with cracked mAP50 and overall metri
 
 ```cmd
 yolo detect train ^
-model="D:\Other\pv-defect-inspection-yolov8\yolov8s.pt" ^
-data="D:\Other\pv-defect-inspection-yolov8\dataset\processed\v1_exp10_hard5\data.yaml" ^
+model="yolov8s.pt" ^
+data="dataset\processed\v1_exp10_hard5\data.yaml" ^
 imgsz=640 ^
 epochs=100 ^
 batch=8 ^

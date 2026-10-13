@@ -18,8 +18,8 @@ Command:
 
 ```cmd
 yolo detect val ^
-model="D:\Other\pv-defect-inspection-yolov8\runs\detect\runs\yolov8s_exp10_hard5\weights\best.pt" ^
-data="D:\Other\pv-defect-inspection-yolov8\dataset\processed\v1_clean\data.yaml" ^
+model="runs\detect\runs\yolov8s_exp10_hard5\weights\best.pt" ^
+data="dataset\processed\v1_clean\data.yaml" ^
 split=test ^
 imgsz=640 ^
 batch=8 ^

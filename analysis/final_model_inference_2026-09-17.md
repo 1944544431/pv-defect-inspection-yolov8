@@ -29,8 +29,8 @@ Standard Ultralytics Test metrics previously recorded:
 
 ```cmd
 yolo detect val ^
-model="D:\Other\pv-defect-inspection-yolov8\runs\detect\runs\yolov8s_exp3_capacity-2\weights\best.pt" ^
-data="D:\Other\pv-defect-inspection-yolov8\dataset\processed\v1_clean\data.yaml" ^
+model="runs\detect\runs\yolov8s_exp3_capacity-2\weights\best.pt" ^
+data="dataset\processed\v1_clean\data.yaml" ^
 split=test ^
 imgsz=640 ^
 batch=8 ^
@@ -48,7 +48,7 @@ For ordinary single-image or folder inference using the final model:
 
 ```cmd
 yolo detect predict ^
-model="D:\Other\pv-defect-inspection-yolov8\runs\detect\runs\yolov8s_exp3_capacity-2\weights\best.pt" ^
+model="runs\detect\runs\yolov8s_exp3_capacity-2\weights\best.pt" ^
 source="PATH_TO_INPUT" ^
 imgsz=640 ^
 conf=0.25 ^
