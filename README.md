@@ -14,6 +14,35 @@
 - **Main idea:** use error analysis to identify difficult samples, then retrain on a targeted hard-case subset
 - **Final candidate:** YOLOv8s + 640×640 + 5% hard-case oversampling
 
+## Quick Start
+
+### 1. Install dependencies
+
+```bash
+pip install -r requirements.txt
+```
+
+> For CUDA-enabled PyTorch, install it first:
+> `pip install torch==2.5.1+cu121 torchvision==0.20.1+cu121 --index-url https://download.pytorch.org/whl/cu121`
+
+### 2. Get model weights
+
+Download `best.pt` from the GitHub Releases page and place it at:
+
+```
+runs/detect/runs/yolov8s_exp10_hard5/weights/best.pt
+```
+
+### 3. Run inference on demo images
+
+```bash
+python predict.py --model runs/detect/runs/yolov8s_exp10_hard5/weights/best.pt --source demo_images --output prediction_results --mode full --device 0 --conf 0.25
+```
+
+Use `--device cpu` if no NVIDIA GPU is available.
+
+Outputs: annotated images + `predictions.csv` in `prediction_results/`.
+
 ## Visual Results
 
 <p align="center">
@@ -237,35 +266,24 @@ For the exact Exp10 training and Test protocol, use the [Exp10 training record](
 ```text
 pv-defect-inspection-yolov8/
 ├── README.md
+├── LICENSE
 ├── requirements.txt
-├── demo_images/
-├── docs/
-│   └── experiment-map.md
-├── analysis/
-│   ├── experiment_convergence_2026-09-17.md
-│   ├── exp10_training_result_2026-09-20.md
-│   ├── exp10_test_result_2026-09-20.md
-│   ├── exp10_paired_test_analysis_2026-09-20.md
-│   └── final_test_results.md
+├── predict.py                 # main inference entry point
+├── evaluate_final_test.py     # custom GT-level diagnostic (NOT standard mAP)
+├── demo_images/               # sample defect images
+├── docs/                      # experiment map and progress notes
+├── analysis/                  # experiment logs (markdown)
+├── scripts/                   # dataset building, auditing, and analysis tools
 ├── analysis_exp3_vs_exp10_test/
 ├── analysis_exp3_exp10_allclass_test/
 ├── analysis_exp10_hardcase_composition/
 ├── analysis_exp10_hardcase_cooccurrence/
 ├── analysis_exp10_final_visualization/
-├── predict.py
-├── evaluate_final_test.py
-├── final_test_significance.py
-├── exp10_hardcase_class_composition.py
-├── exp10_hardcase_cooccurrence_analysis.py
-├── exp10_hardcase_visualize.py
-├── exp10_select_final_visualizations.py
-├── exp10_generate_missing_persistent.py
-├── exp10_finalize_visualization_summary.py
-├── generate_exp9_smallcrack_dataset.py
+├── experiments/               # historical one-off experiment scripts (to be archived)
 └── .gitignore
 ```
 
-Historical experiment and analysis scripts remain in the repository for reproducibility. Generated intermediates, training outputs, datasets, and model weights are excluded through `.gitignore`.
+Historical experiment scripts remain in the repository for reproducibility. Generated intermediates, training outputs, datasets, and model weights are excluded through `.gitignore`.
 
 ## Takeaways
 
@@ -279,3 +297,9 @@ Historical experiment and analysis scripts remain in the repository for reproduc
 **Experiment stage: converged.**
 
 The current focus is reproducible inference, qualitative presentation, documentation, and portfolio preparation rather than adding experiments without a new failure-mode hypothesis.
+
+## License
+
+This project is released under the [MIT License](LICENSE).
+
+Dataset images and demo files are used for academic and portfolio purposes only. Dataset copyright belongs to the original data providers.
