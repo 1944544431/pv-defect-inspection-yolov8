@@ -60,8 +60,8 @@ Outputs: annotated images + `predictions.csv` in `prediction_results/`.
 
 Hard-case visualizations:
 
-- [13 recovered cases](analysis_exp10_final_visualization/recovered_13/)
-- [9 persistent cases](analysis_exp10_final_visualization/persistent_9/)
+- [13 recovered cases](results/analysis_exp10_final_visualization/recovered_13/)
+- [9 persistent cases](results/analysis_exp10_final_visualization/persistent_9/)
 
 The qualitative images are used for error analysis and presentation; they are not additional Test-set metrics.
 
@@ -275,13 +275,9 @@ pv-defect-inspection-yolov8/
 ├── demo_images/               # sample defect images
 ├── docs/                      # experiment map and progress notes
 ├── analysis/                  # experiment logs (markdown)
+├── results/                   # analysis outputs (CSV, JSON, visualization)
 ├── scripts/                   # dataset building, auditing, and analysis tools
-├── experiments/               # historical one-off experiment scripts, kept for reproducibility
-├── analysis_exp3_vs_exp10_test/
-├── analysis_exp3_exp10_allclass_test/
-├── analysis_exp10_hardcase_composition/
-├── analysis_exp10_hardcase_cooccurrence/
-├── analysis_exp10_final_visualization/
+├── experiments/               # historical one-off experiment scripts
 └── .gitignore
 ```
 
