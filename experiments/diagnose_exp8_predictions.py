@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 
+from pathlib import Path
 import os
 import json
 import math
@@ -13,7 +14,7 @@ import numpy as np
 # ============================================================
 
 PRED_JSON = (
-    r"D:\Other\pv-defect-inspection-yolov8"
+    str(Path(__file__).resolve().parent.parent)
     r"\runs\detect\runs\final_standard_metrics"
     r"\exp8_test\predictions.json"
 )

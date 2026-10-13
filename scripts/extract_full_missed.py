@@ -1,7 +1,7 @@
 from pathlib import Path
 import shutil
 
-ROOT = Path(r"D:\Other\pv-defect-inspection-yolov8")
+ROOT = Path(__file__).resolve().parent.parent
 
 GT_DIR = ROOT / "dataset" / "processed" / "v1_clean" / "test" / "labels"
 IMG_DIR = ROOT / "dataset" / "processed" / "v1_clean" / "test" / "images"

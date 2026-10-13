@@ -6,7 +6,7 @@ import csv
 import cv2
 
 
-ROOT = Path(r"D:\Other\pv-defect-inspection-yolov8")
+ROOT = Path(__file__).resolve().parent.parent
 
 SRC_ROOT = ROOT / "dataset" / "processed" / "v1_clean"
 OUT_ROOT = ROOT / "dataset" / "processed" / "v2_local_crop_aug"

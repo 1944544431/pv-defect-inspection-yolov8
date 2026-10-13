@@ -9,7 +9,7 @@ from ultralytics import YOLO
 # 基本路径
 # ============================================================
 
-ROOT = Path(r"D:\Other\pv-defect-inspection-yolov8")
+ROOT = Path(__file__).resolve().parent.parent
 
 TRAIN_IMAGES = ROOT / "dataset" / "processed" / "v1_clean" / "train" / "images"
 TRAIN_LABELS = ROOT / "dataset" / "processed" / "v1_clean" / "train" / "labels"

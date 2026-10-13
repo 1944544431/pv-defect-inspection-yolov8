@@ -10,7 +10,7 @@ from ultralytics import YOLO
 # Exp10 Hard-case 可视化
 # ============================================================
 
-ROOT = Path(r"D:\Other\pv-defect-inspection-yolov8")
+ROOT = Path(__file__).resolve().parent.parent
 
 CSV_PATH = (
     ROOT

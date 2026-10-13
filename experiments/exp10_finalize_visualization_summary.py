@@ -2,7 +2,7 @@ from pathlib import Path
 import pandas as pd
 
 
-ROOT = Path(r"D:\Other\pv-defect-inspection-yolov8")
+ROOT = Path(__file__).resolve().parent.parent
 
 SOURCE_CSV = (
     ROOT

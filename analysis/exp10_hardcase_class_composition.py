@@ -19,7 +19,7 @@ import csv
 import pandas as pd
 
 
-ROOT = Path(r"D:\Other\pv-defect-inspection-yolov8")
+ROOT = Path(__file__).resolve().parent.parent
 
 SRC_ROOT = ROOT / r"dataset\processed\v1_clean"
 TRAIN_LABELS = SRC_ROOT / "train" / "labels"

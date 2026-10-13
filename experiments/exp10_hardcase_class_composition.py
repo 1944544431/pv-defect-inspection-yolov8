@@ -29,7 +29,7 @@ import pandas as pd
 # ============================================================
 
 ROOT = Path(
-    r"D:\Other\pv-defect-inspection-yolov8"
+    str(Path(__file__).resolve().parent.parent)
 )
 
 SRC_ROOT = (

@@ -10,7 +10,7 @@ from ultralytics import YOLO
 # Exp3 Confidence Sweep on Test
 # ============================================================
 
-PROJECT_ROOT = Path(r"D:\Other\pv-defect-inspection-yolov8")
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
 DATA_YAML = PROJECT_ROOT / r"dataset\processed\v1_clean\data.yaml"
 

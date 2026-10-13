@@ -11,7 +11,7 @@ from ultralytics import YOLO
 # 1. 路径
 # ============================================================
 
-PROJECT = Path(r"D:\Other\pv-defect-inspection-yolov8")
+PROJECT = Path(__file__).resolve().parent.parent
 
 DATA_YAML = PROJECT / r"dataset\processed\v1_clean\data.yaml"
 

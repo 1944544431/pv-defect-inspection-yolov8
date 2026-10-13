@@ -31,7 +31,7 @@ from ultralytics import YOLO
 # ============================================================
 
 ROOT = Path(
-    r"D:\Other\pv-defect-inspection-yolov8"
+    str(Path(__file__).resolve().parent.parent)
 )
 
 TEST_IMAGES = (

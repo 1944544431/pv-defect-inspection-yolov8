@@ -8,7 +8,7 @@ import pandas as pd
 from ultralytics import YOLO
 
 
-ROOT = Path(r"D:\Other\pv-defect-inspection-yolov8")
+ROOT = Path(__file__).resolve().parent.parent
 
 TEST_IMAGES = (
     ROOT

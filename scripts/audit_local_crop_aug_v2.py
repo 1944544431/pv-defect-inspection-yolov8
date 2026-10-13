@@ -1,7 +1,7 @@
 from pathlib import Path
 import math
 
-ROOT = Path(r"D:\Other\pv-defect-inspection-yolov8") / "dataset" / "processed" / "v2_local_crop_aug"
+ROOT = Path(__file__).resolve().parent.parent / "dataset" / "processed" / "v2_local_crop_aug"
 
 BAD = []
 COUNTS = {

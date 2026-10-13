@@ -1,10 +1,11 @@
+from pathlib import Path
 import os
 import math
 import numpy as np
 import pandas as pd
 
 
-PROJECT_ROOT = r"D:\Other\pv-defect-inspection-yolov8"
+PROJECT_ROOT = str(Path(__file__).resolve().parent.parent)
 
 BASE_CSV = os.path.join(
     PROJECT_ROOT,

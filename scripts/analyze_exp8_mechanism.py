@@ -1,7 +1,8 @@
+from pathlib import Path
 import os
 import pandas as pd
 
-PROJECT_ROOT = r"D:\Other\pv-defect-inspection-yolov8"
+PROJECT_ROOT = str(Path(__file__).resolve().parent.parent)
 INPUT = os.path.join(PROJECT_ROOT, r"analysis_exp3_vs_exp6_vs_exp7_vs_exp8\gt_iou_analysis\per_gt_exp3_exp6_exp7_exp8.csv")
 OUT_DIR = os.path.join(PROJECT_ROOT, r"analysis_exp3_vs_exp6_vs_exp7_vs_exp8\gt_iou_analysis")
 SIZE_ORDER = ["<0.1%", "0.1%-0.5%", "0.5%-2%", "2%-5%", ">=5%"]

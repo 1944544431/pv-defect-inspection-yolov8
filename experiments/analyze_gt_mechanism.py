@@ -10,7 +10,7 @@ import numpy as np
 # ============================================================
 
 PROJECT = Path(
-    r"D:\Other\pv-defect-inspection-yolov8"
+    str(Path(__file__).resolve().parent.parent)
 )
 
 INPUT = (

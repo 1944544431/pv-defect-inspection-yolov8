@@ -11,7 +11,7 @@ import statistics
 # 1. 路径
 # ============================================================
 
-PROJECT = Path(r"D:\Other\pv-defect-inspection-yolov8")
+PROJECT = Path(__file__).resolve().parent.parent
 
 CSV_PATH = PROJECT / "analysis_exp3_vs_exp6" / "comparison.csv"
 DATA_YAML = PROJECT / "dataset" / "processed" / "v1_clean" / "data.yaml"

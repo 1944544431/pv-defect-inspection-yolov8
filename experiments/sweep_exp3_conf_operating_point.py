@@ -21,7 +21,7 @@ from ultralytics import YOLO
 # ============================================================
 
 
-PROJECT_ROOT = Path(r"D:\Other\pv-defect-inspection-yolov8")
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
 MODEL_PATH = (
     PROJECT_ROOT

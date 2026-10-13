@@ -1,8 +1,9 @@
+from pathlib import Path
 import os
 import pandas as pd
 
 
-PROJECT_ROOT = r"D:\Other\pv-defect-inspection-yolov8"
+PROJECT_ROOT = str(Path(__file__).resolve().parent.parent)
 
 INPUT = os.path.join(
     PROJECT_ROOT,

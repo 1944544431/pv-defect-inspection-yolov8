@@ -1,3 +1,4 @@
+from pathlib import Path
 import os
 import csv
 import json
@@ -5,7 +6,7 @@ import cv2
 import numpy as np
 from ultralytics import YOLO
 
-PROJECT_ROOT = r"D:\Other\pv-defect-inspection-yolov8"
+PROJECT_ROOT = str(Path(__file__).resolve().parent.parent)
 MODEL_PATH = os.path.join(PROJECT_ROOT, r"runs\detect\runs\yolov8s_exp3_capacity\weights\best.pt")
 IMAGE_DIR = os.path.join(PROJECT_ROOT, r"dataset\processed\v1_clean\valid\images")
 OUTPUT_DIR = os.path.join(PROJECT_ROOT, r"runs\detect\runs\yolov8s_exp7_tiled_320")

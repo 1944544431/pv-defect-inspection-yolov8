@@ -16,7 +16,7 @@ from ultralytics import YOLO
 # ============================================================
 
 PROJECT = Path(
-    r"D:\Other\pv-defect-inspection-yolov8"
+    str(Path(__file__).resolve().parent.parent)
 )
 
 CSV_PATH = (

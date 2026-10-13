@@ -41,7 +41,7 @@ import cv2
 
 
 PROJECT_ROOT = Path(
-    r"D:\Other\pv-defect-inspection-yolov8"
+    str(Path(__file__).resolve().parent.parent)
 )
 
 IMAGE_DIR = (

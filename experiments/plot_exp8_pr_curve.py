@@ -15,7 +15,7 @@ Exp8 Hybrid Test - Precision Recall Curve Analysis
 8. 自动寻找几个具有代表性的工作点
 
 输入：
-    D:\Other\pv-defect-inspection-yolov8\
+    <project_root>\
     runs\detect\runs\final_standard_metrics\
     exp8_test\predictions.json
 
@@ -27,6 +27,7 @@ Exp8 Hybrid Test - Precision Recall Curve Analysis
     representative_points_cracked.csv
 """
 
+from pathlib import Path
 import os
 import csv
 import json
@@ -41,7 +42,7 @@ import matplotlib.pyplot as plt
 # ============================================================
 
 PRED_JSON = (
-    r"D:\Other\pv-defect-inspection-yolov8"
+    str(Path(__file__).resolve().parent.parent)
     r"\runs\detect\runs\final_standard_metrics"
     r"\exp8_test\predictions.json"
 )

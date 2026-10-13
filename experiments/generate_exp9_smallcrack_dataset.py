@@ -7,11 +7,11 @@ Exp9 - Small-Crack-Aware Dataset Generator
     针对 cracked 小目标（默认 area < 0.5%）生成训练用 local crops。
 
 原始数据：
-    D:\Other\pv-defect-inspection-yolov8\
+    <project_root>\
     dataset\processed\v1_clean
 
 输出数据：
-    D:\Other\pv-defect-inspection-yolov8\
+    <project_root>\
     dataset\processed\v1_exp9_smallcrack
 
 设计：
@@ -54,7 +54,7 @@ from PIL import Image
 # ============================================================
 
 PROJECT_ROOT = Path(
-    r"D:\Other\pv-defect-inspection-yolov8"
+    str(Path(__file__).resolve().parent.parent)
 )
 
 SOURCE_ROOT = (

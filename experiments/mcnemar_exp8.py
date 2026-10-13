@@ -1,9 +1,10 @@
+from pathlib import Path
 import math
 import pandas as pd
 
 
 CSV_PATH = (
-    r"D:\Other\pv-defect-inspection-yolov8"
+    str(Path(__file__).resolve().parent.parent)
     r"\analysis_exp3_vs_exp6_vs_exp7_vs_exp8"
     r"\gt_iou_analysis"
     r"\per_gt_exp3_exp6_exp7_exp8.csv"
@@ -172,7 +173,7 @@ def main():
     # --------------------------------------------------------
 
     output_path = (
-        r"D:\Other\pv-defect-inspection-yolov8"
+        str(Path(__file__).resolve().parent.parent)
         r"\analysis_exp3_vs_exp6_vs_exp7_vs_exp8"
         r"\gt_iou_analysis"
         r"\mcnemar_exp3_exp6_vs_exp8.csv"

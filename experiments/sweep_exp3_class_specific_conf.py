@@ -25,7 +25,7 @@ import csv
 # ============================================================
 
 
-PROJECT_ROOT = Path(r"D:\Other\pv-defect-inspection-yolov8")
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
 IMAGE_DIR = (
     PROJECT_ROOT

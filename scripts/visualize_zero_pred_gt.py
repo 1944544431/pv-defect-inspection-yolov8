@@ -1,7 +1,7 @@
 from pathlib import Path
 import cv2
 
-ROOT = Path(r"D:\Other\pv-defect-inspection-yolov8")
+ROOT = Path(__file__).resolve().parent.parent
 
 IMAGE_DIR = ROOT / "dataset" / "processed" / "v1_clean" / "test" / "images"
 LABEL_DIR = ROOT / "dataset" / "processed" / "v1_clean" / "test" / "labels"

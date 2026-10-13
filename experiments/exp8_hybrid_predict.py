@@ -1,3 +1,4 @@
+from pathlib import Path
 import os
 import json
 import csv
@@ -10,7 +11,7 @@ from ultralytics import YOLO
 # 配置
 # ============================================================
 
-PROJECT_ROOT = r"D:\Other\pv-defect-inspection-yolov8"
+PROJECT_ROOT = str(Path(__file__).resolve().parent.parent)
 
 MODEL_PATH = os.path.join(
     PROJECT_ROOT,

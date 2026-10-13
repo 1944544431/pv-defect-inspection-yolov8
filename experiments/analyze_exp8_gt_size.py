@@ -25,6 +25,7 @@ Exp8 Test：按 cracked GT 面积分层分析
         exp8_size_analysis_by_conf.csv
 """
 
+from pathlib import Path
 import os
 import csv
 import json
@@ -37,7 +38,7 @@ import numpy as np
 # ============================================================
 
 PRED_JSON = (
-    r"D:\Other\pv-defect-inspection-yolov8"
+    str(Path(__file__).resolve().parent.parent)
     r"\runs\detect\runs\final_standard_metrics"
     r"\exp8_test\predictions.json"
 )

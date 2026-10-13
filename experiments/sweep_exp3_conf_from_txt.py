@@ -11,7 +11,7 @@ import cv2
 # 完全在 CPU 上进行 CONF / TP / FP / FN 计算
 # ============================================================
 
-PROJECT_ROOT = Path(r"D:\Other\pv-defect-inspection-yolov8")
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
 IMAGE_DIR = (
     PROJECT_ROOT

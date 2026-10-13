@@ -28,7 +28,7 @@ import pandas as pd
 from ultralytics import YOLO
 
 
-ROOT = Path(r"D:\Other\pv-defect-inspection-yolov8")
+ROOT = Path(__file__).resolve().parent.parent
 
 TEST_IMAGES = ROOT / r"dataset\processed\v1_clean\test\images"
 TEST_LABELS = ROOT / r"dataset\processed\v1_clean\test\labels"

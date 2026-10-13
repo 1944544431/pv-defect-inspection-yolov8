@@ -30,7 +30,7 @@ from ultralytics import YOLO
 # -----------------------------
 # 路径
 # -----------------------------
-ROOT = Path(r"D:\Other\pv-defect-inspection-yolov8")
+ROOT = Path(__file__).resolve().parent.parent
 
 DATA_YAML = ROOT / r"dataset\processed\v1_clean\data.yaml"
 TRAIN_IMAGES = ROOT / r"dataset\processed\v1_clean\train\images"
