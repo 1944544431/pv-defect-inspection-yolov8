@@ -27,7 +27,7 @@ pip install -r requirements.txt
 
 ### 2. Get model weights
 
-Download `best.pt` from the GitHub Releases page and place it at:
+Download `best.pt` from the [v1.0-exp10 release](https://github.com/1944544431/pv-defect-inspection-yolov8/releases/tag/v1.0-exp10) and place it at:
 
 ```
 runs/detect/runs/yolov8s_exp10_hard5/weights/best.pt
