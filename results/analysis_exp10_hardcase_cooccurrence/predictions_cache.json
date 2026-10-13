@@ -3,8 +3,8 @@
   "iou": 0.5,
   "imgsz": 640,
   "device": 0,
-  "exp3_model": "D:\\Other\\pv-defect-inspection-yolov8\\runs\\detect\\runs\\yolov8s_exp3_capacity-2\\weights\\best.pt",
-  "exp10_model": "D:\\Other\\pv-defect-inspection-yolov8\\runs\\detect\\runs\\yolov8s_exp10_hard5\\weights\\best.pt",
+  "exp3_model": "runs\\detect\\runs\\yolov8s_exp3_capacity-2\\weights\\best.pt",
+  "exp10_model": "runs\\detect\\runs\\yolov8s_exp10_hard5\\weights\\best.pt",
   "results": {
     "IMG_0409_jpg.rf.1d8a89987280200f50dd76364751417a.jpg": {
       "exp3": {

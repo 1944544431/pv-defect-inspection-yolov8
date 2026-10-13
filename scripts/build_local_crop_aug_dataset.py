@@ -221,7 +221,7 @@ with manifest_path.open("w", newline="", encoding="utf-8-sig") as f:
     writer.writeheader()
     writer.writerows(manifest_rows)
 
-data_yaml = """path: D:/Other/pv-defect-inspection-yolov8/dataset/processed/v2_local_crop_aug
+data_yaml = f"""path: {OUT_ROOT.as_posix()}
 train: train/images
 val: valid/images
 test: test/images

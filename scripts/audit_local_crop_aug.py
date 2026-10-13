@@ -2,7 +2,8 @@ from pathlib import Path
 import hashlib
 from collections import Counter
 
-ROOT = Path(r"D:\Other\pv-defect-inspection-yolov8\dataset\processed\v2_local_crop_aug")
+ROOT = Path(__file__).resolve().parents[1] / "dataset" / "processed" / "v2_local_crop_aug"
+_local_crop_aug")
 
 
 def file_hash(path):

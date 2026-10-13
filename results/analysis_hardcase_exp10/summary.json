@@ -1,6 +1,6 @@
 {
-  "model": "D:\\Other\\pv-defect-inspection-yolov8\\runs\\detect\\runs\\yolov8s_exp3_capacity-2\\weights\\best.pt",
-  "dataset": "D:\\Other\\pv-defect-inspection-yolov8\\dataset\\processed\\v1_clean\\data.yaml",
+  "model": "runs\\detect\\runs\\yolov8s_exp3_capacity-2\\weights\\best.pt",
+  "dataset": "dataset\\processed\\v1_clean\\data.yaml",
   "train_images": 4500,
   "images_with_cracked_gt": 2474,
   "total_cracked_gt": 6486,

@@ -1,7 +1,7 @@
 from pathlib import Path
 from collections import defaultdict, Counter
 
-ROOT = Path(r"D:\Other\pv-defect-inspection-yolov8\dataset\raw\v3")
+ROOT = Path(__file__).resolve().parents[1] / "dataset" / "raw" / "v3"
 SPLITS = ["train", "valid", "test"]
 IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".bmp", ".webp"}
 
