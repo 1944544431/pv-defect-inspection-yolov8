@@ -1,5 +1,7 @@
 # 基于 YOLOv8 的光伏组件缺陷检测
 
+**语言 / Language：** **中文** | [English](README_EN.md)
+
 [![Python](https://img.shields.io/badge/Python-3.11-blue.svg)](https://www.python.org/)
 [![PyTorch](https://img.shields.io/badge/PyTorch-2.5.1-ee4c2c.svg)](https://pytorch.org/)
 [![Ultralytics](https://img.shields.io/badge/Ultralytics-YOLOv8-111F68.svg)](https://github.com/ultralytics/ultralytics)
