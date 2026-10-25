@@ -49,16 +49,16 @@ Outputs: annotated images + `predictions.csv` in `prediction_results/`.
 
 ## Visual Results
 
-<p align="center">
-  <img src="demo_images/demo_01.webp" width="31%" alt="PV defect sample 1">
-  <img src="demo_images/demo_02.webp" width="31%" alt="PV defect sample 2">
-  <img src="demo_images/demo_03.webp" width="31%" alt="PV defect sample 3">
-</p>
-<p align="center">
-  <img src="demo_images/demo_04.webp" width="31%" alt="PV defect sample 4">
-  <img src="demo_images/demo_05.webp" width="31%" alt="PV defect sample 5">
-  <img src="demo_images/demo_06.webp" width="31%" alt="PV defect sample 6">
-</p>
+The following examples show **Exp10 (YOLOv8s, 640×640, full-image inference, conf=0.25)** on the same demo images. The left column is the original input; the right column shows the model's actual predicted bounding boxes, classes, and confidence scores. Predictions are produced by `predict.py`, **not manually annotated**, and are not independent Test-set metrics.
+
+| Original input | Exp10 predictions |
+|:---:|:---:|
+| <img src="demo_images/demo_01.webp" width="100%" alt="Original image 1"> | <img src="demo_images/predictions/demo_01.webp" width="100%" alt="Exp10 prediction 1"> |
+| <img src="demo_images/demo_02.webp" width="100%" alt="Original image 2"> | <img src="demo_images/predictions/demo_02.webp" width="100%" alt="Exp10 prediction 2"> |
+| <img src="demo_images/demo_03.webp" width="100%" alt="Original image 3"> | <img src="demo_images/predictions/demo_03.webp" width="100%" alt="Exp10 prediction 3"> |
+| <img src="demo_images/demo_04.webp" width="100%" alt="Original image 4"> | <img src="demo_images/predictions/demo_04.webp" width="100%" alt="Exp10 prediction 4"> |
+| <img src="demo_images/demo_05.webp" width="100%" alt="Original image 5"> | <img src="demo_images/predictions/demo_05.webp" width="100%" alt="Exp10 prediction 5"> |
+| <img src="demo_images/demo_06.webp" width="100%" alt="Original image 6"> | <img src="demo_images/predictions/demo_06.webp" width="100%" alt="Exp10 prediction 6"> |
 
 Hard-case visualizations:
 
