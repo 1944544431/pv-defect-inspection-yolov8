@@ -49,16 +49,16 @@ python predict.py --model runs/detect/runs/yolov8s_exp10_hard5/weights/best.pt -
 
 ## 可视化结果
 
-<p align="center">
-  <img src="demo_images/demo_01.webp" width="31%" alt="光伏缺陷示例 1">
-  <img src="demo_images/demo_02.webp" width="31%" alt="光伏缺陷示例 2">
-  <img src="demo_images/demo_03.webp" width="31%" alt="光伏缺陷示例 3">
-</p>
-<p align="center">
-  <img src="demo_images/demo_04.webp" width="31%" alt="光伏缺陷示例 4">
-  <img src="demo_images/demo_05.webp" width="31%" alt="光伏缺陷示例 5">
-  <img src="demo_images/demo_06.webp" width="31%" alt="光伏缺陷示例 6">
-</p>
+以下为 **Exp10（YOLOv8s，640×640，整图模式，conf=0.25）** 对同一批演示图片的推理展示。左侧是输入原图，右侧是模型输出的真实预测框（类别和置信度）。预测图由 `predict.py` 生成，**不是人工标注**，也不代表独立测试集的定量指标。
+
+| 输入原图 | Exp10 检测结果 |
+|:---:|:---:|
+| <img src="demo_images/demo_01.webp" width="100%" alt="原始图片 1"> | <img src="demo_images/predictions/demo_01.webp" width="100%" alt="Exp10 检测结果 1"> |
+| <img src="demo_images/demo_02.webp" width="100%" alt="原始图片 2"> | <img src="demo_images/predictions/demo_02.webp" width="100%" alt="Exp10 检测结果 2"> |
+| <img src="demo_images/demo_03.webp" width="100%" alt="原始图片 3"> | <img src="demo_images/predictions/demo_03.webp" width="100%" alt="Exp10 检测结果 3"> |
+| <img src="demo_images/demo_04.webp" width="100%" alt="原始图片 4"> | <img src="demo_images/predictions/demo_04.webp" width="100%" alt="Exp10 检测结果 4"> |
+| <img src="demo_images/demo_05.webp" width="100%" alt="原始图片 5"> | <img src="demo_images/predictions/demo_05.webp" width="100%" alt="Exp10 检测结果 5"> |
+| <img src="demo_images/demo_06.webp" width="100%" alt="原始图片 6"> | <img src="demo_images/predictions/demo_06.webp" width="100%" alt="Exp10 检测结果 6"> |
 
 困难样本可视化：
 
