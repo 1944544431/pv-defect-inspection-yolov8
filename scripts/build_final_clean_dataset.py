@@ -317,7 +317,11 @@ def main():
         shutil.copy2(r["label"], lab_out)
 
     (out / "data.yaml").write_text(
-        "path: .\ntrain: train/images\nval: valid/images\ntest: test/images\n\nnc: 4\nnames: ['bird_drop', 'cracked', 'dusty', 'panel']\n",
+        # No ``path:`` line on purpose: Ultralytics then resolves the dataset
+        # root from the yaml file's own directory. A relative ``path: .`` is
+        # resolved against the CWD (or DATASETS_DIR), which breaks as soon as
+        # the command is run from anywhere else.
+        "train: train/images\nval: valid/images\ntest: test/images\n\nnc: 4\nnames: ['bird_drop', 'cracked', 'dusty', 'panel']\n",
         encoding="utf-8",
     )
 
