@@ -74,9 +74,10 @@ All headline values below are **standard Ultralytics Test metrics** on the uncha
 | Experiment | Main idea | Overall mAP50 | Overall mAP50-95 | Cracked Recall | Cracked mAP50 | Cracked mAP50-95 |
 |---|---|---:|---:|---:|---:|---:|
 | **Exp3** | YOLOv8s + 640 baseline | 0.626 | **0.401** | 0.552 | 0.543 | 0.280 |
-| Exp6 | YOLOv8s + 1280 | **0.684** | 0.389 | **0.688** | **0.656** | 0.253 |
 | Exp9 | Small-crack-aware training | 0.560 | 0.354 | 0.588 | 0.529 | 0.271 |
 | **Exp10** | **Hard-case 5% oversampling** | 0.649 | 0.399 | 0.604 | 0.553 | **0.282** |
+
+> **Metric-scope note:** Exp6 (1280 input) has **no standard mAP record on the independent Test split**. The values 0.684 / 0.389 / 0.688 / 0.656 / 0.253 that previously appeared in this table are **validation** metrics and have been removed. On Test, Exp6 only has a custom GT-level diagnostic result (cracked recall 77.37%, see `analysis/final_test_results.md`), which follows a different protocol and is not directly comparable to the rows above.
 
 ### Exp3 → Exp10
 

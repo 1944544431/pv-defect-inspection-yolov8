@@ -15,6 +15,7 @@ plan is built successfully.
 """
 
 import argparse
+import csv
 import hashlib
 import random
 import shutil
@@ -235,18 +236,58 @@ def choose_representatives(records, by_hash):
     return selected, decisions
 
 
+def prepare_output(out: Path, root: Path, force: bool) -> None:
+    """Validate the output location, then delete an existing directory safely.
+
+    The original script called ``shutil.rmtree(out)`` unconditionally before any
+    validation, so a mistyped ``--output`` (the source dataset, a parent folder,
+    or a drive root) would be destroyed with no recovery.
+    """
+    # Path-relationship checks run whether or not the directory already exists,
+    # because writing into the input tree is unsafe even on a first build.
+    if out == root:
+        raise SystemExit(f"Refusing to use the input dataset as output: {out}")
+    if out in root.parents:
+        raise SystemExit(f"Refusing to delete a parent of the input dataset: {out}")
+    if root in out.parents:
+        raise SystemExit(
+            f"Refusing to write inside the input dataset: {out}\n"
+            "Choose an output directory outside --root."
+        )
+    if len(out.parts) <= 2:
+        raise SystemExit(f"Refusing to use a drive or top-level directory: {out}")
+    home = Path.home().resolve()
+    if out == home or out.parent == home:
+        raise SystemExit(f"Refusing to use a home or desktop-level directory: {out}")
+
+    if not out.exists():
+        return
+    if not out.is_dir():
+        raise SystemExit(f"Output exists and is not a directory: {out}")
+    looks_built = any((out / split).is_dir() for split in SPLITS)
+    if not looks_built and not force:
+        raise SystemExit(
+            f"Output directory exists but does not look like a built dataset: {out}\n"
+            "Re-run with --force only if you are certain its contents can be deleted."
+        )
+    shutil.rmtree(out)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--root", required=True, help="Converted 5-column dataset root")
     ap.add_argument("--output", required=True, help="Final clean dataset output")
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--trials", type=int, default=5000)
+    ap.add_argument("--force", action="store_true",
+                    help="Allow replacing an existing output directory that is not a built dataset")
     args = ap.parse_args()
 
     root = Path(args.root).expanduser().resolve()
     out = Path(args.output).expanduser().resolve()
-    if out.exists():
-        shutil.rmtree(out)
+    if not root.is_dir():
+        raise SystemExit(f"Input dataset root does not exist: {root}")
+    prepare_output(out, root, args.force)
 
     records = collect(root)
     components, by_source, by_hash = make_components(records)
@@ -282,9 +323,12 @@ def main():
 
     manifest = out / "cleanup_manifest.csv"
     with manifest.open("w", encoding="utf-8", newline="") as f:
-        f.write("sha256,copies,chosen\n")
+        # csv.writer instead of manual quoting: a filename containing a comma or a
+        # double quote would otherwise produce a malformed row.
+        writer = csv.writer(f)
+        writer.writerow(["sha256", "copies", "chosen"])
         for h, copies, chosen in decisions:
-            f.write(h + ",\"" + "|".join(copies) + "\"," + chosen + "\n")
+            writer.writerow([h, "|".join(copies), chosen])
 
     print(f"Output: {out}")
     print(f"Input images: {len(records)}")

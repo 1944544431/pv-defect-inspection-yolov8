@@ -41,6 +41,22 @@ SIZE_ORDER = ['<0.1%', '0.1%-0.5%', '0.5%-2%', '2%-5%', '>=5%']
 IMAGE_EXTENSIONS = {'.jpg', '.jpeg', '.png', '.bmp'}
 
 
+def imread_unicode(path):
+    """Read an image even when the path contains non-ASCII characters.
+
+    ``cv2.imread`` resolves Windows paths through the ANSI code page, so a
+    non-ASCII folder name silently returns None. Decoding via ``np.fromfile``
+    keeps this script independent of any import side effect.
+    """
+    try:
+        buffer = np.fromfile(str(path), dtype=np.uint8)
+    except OSError:
+        return None
+    if buffer.size == 0:
+        return None
+    return cv2.imdecode(buffer, cv2.IMREAD_COLOR)
+
+
 def box_iou(a, b):
     x1, y1 = max(a[0], b[0]), max(a[1], b[1])
     x2, y2 = min(a[2], b[2]), min(a[3], b[3])
@@ -106,7 +122,7 @@ def class_id_from_yaml(data_yaml):
 
 def read_gt(image_path, cracked_id):
     label_path = image_path.parent.parent / 'labels' / (image_path.stem + '.txt')
-    image = cv2.imread(str(image_path))
+    image = imread_unicode(image_path)
     if image is None:
         raise RuntimeError(f'Cannot read image: {image_path}')
     h, w = image.shape[:2]
@@ -160,6 +176,7 @@ def global_nms(predictions):
 
 
 def infer_hybrid(model, image, image_name, cracked_id, device, batch):
+    h, w = image.shape[:2]
     full = unpack(predict_full_result(model, image, FULL_IMGSZ, device), image_name, 'full', cracked_id)
     tiles = make_tiles(image)
     tile_preds = []
@@ -174,7 +191,6 @@ def infer_hybrid(model, image, image_name, cracked_id, device, batch):
         for t, result in zip(group, results):
             scale_x = t['tile_w'] / FULL_IMGSZ
             scale_y = t['tile_h'] / FULL_IMGSZ
-            h, w = image.shape[:2]
             for p in unpack(result, image_name, 'tile', cracked_id):
                 x1, y1, x2, y2 = p['box']
                 x1 = max(0.0, min(float(w), x1*scale_x + t['x']))
@@ -254,7 +270,7 @@ def main():
     rows, pred_cache = [], {'Exp3': [], 'Exp6': [], 'Exp8': []}
     tile_total, gt_total = 0, 0
     for idx, image_path in enumerate(images, 1):
-        image = cv2.imread(str(image_path))
+        image = imread_unicode(image_path)
         if image is None:
             raise RuntimeError(f'Cannot read test image: {image_path}')
         gt_boxes, w, h = read_gt(image_path, cracked_id)

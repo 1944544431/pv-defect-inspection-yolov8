@@ -1,12 +1,18 @@
 # Core runtime
-ultralytics==8.4.131
+# ---------------------------------------------------------------------------
+# CUDA 版 PyTorch 必须单独安装，否则 pip 默认装 CPU 轮子（无法用 GPU 推理/训练）：
+#   pip install torch==2.5.1+cu121 torchvision==0.20.1+cu121 --index-url https://download.pytorch.org/whl/cu121
+# 下面的版本号与该项目实测环境一致（torch 2.5.1+cu121 / torchvision 0.20.1+cu121）。
+# ---------------------------------------------------------------------------
+ultralytics==8.4.208
 torch==2.5.1
 torchvision==0.20.1
 
 # Data / image processing
-numpy
-opencv-python
-Pillow
-pandas
-matplotlib
-PyYAML>=6.0
+# 以下为报告结果实际产出时的环境版本；改动可能改变数值行为。
+numpy==2.4.6
+opencv-python==5.0.0.93
+Pillow==12.3.0
+pandas==3.0.5
+matplotlib==3.11.1
+PyYAML==6.0.3

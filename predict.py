@@ -28,6 +28,36 @@ def make_positions(length, tile_size, stride):
     return sorted(set(list(range(0, end + 1, stride)) + [end]))
 
 
+def imread_unicode(path):
+    """Read an image even when the path contains non-ASCII characters.
+
+    ``cv2.imread`` resolves paths through the Windows ANSI code page, so a
+    Chinese folder name returns None instead of raising. Decoding through
+    ``np.fromfile`` avoids that, and does not depend on any import side effect.
+    """
+    try:
+        buffer = np.fromfile(str(path), dtype=np.uint8)
+    except OSError:
+        return None
+    if buffer.size == 0:
+        return None
+    return cv2.imdecode(buffer, cv2.IMREAD_COLOR)
+
+
+def imwrite_unicode(path, image):
+    """Write an image even when the path contains non-ASCII characters."""
+    path = Path(path)
+    extension = path.suffix.lower() or '.png'
+    ok, encoded = cv2.imencode(extension, image)
+    if not ok:
+        return False
+    try:
+        encoded.tofile(str(path))
+    except OSError:
+        return False
+    return True
+
+
 def make_tiles(image, tile_size=320, overlap=0.20, imgsz=640):
     if not (0 <= overlap < 1):
         raise ValueError('overlap must be in [0,1)')
@@ -117,9 +147,11 @@ def draw_predictions(image, predictions, names):
 def predict_image(model, image, name, args):
     predictions = []
     h, w = image.shape[:2]
+    # Ultralytics >= 8.4.2 renamed the deprecated `half` flag to `quantize`.
+    precision = {'quantize': 16} if args.fp16 else {}
     if args.mode in ('full', 'hybrid'):
         result = model.predict(source=image, imgsz=args.imgsz, conf=args.conf,
-                               device=args.device, verbose=False)[0]
+                               device=args.device, verbose=False, **precision)[0]
         predictions += unpack_result(result, name, 'full', original_shape=(h, w))
     if args.mode in ('tile', 'hybrid'):
         tiles = make_tiles(image, args.tile_size, args.overlap, args.imgsz)
@@ -128,7 +160,7 @@ def predict_image(model, image, name, args):
             group = tiles[start:start + args.batch]
             results = model.predict(source=[t['image'] for t in group],
                                     imgsz=args.imgsz, conf=args.conf, device=args.device,
-                                    batch=args.batch, verbose=False)
+                                    batch=args.batch, verbose=False, **precision)
             if len(results) != len(group):
                 raise RuntimeError('Tile prediction count does not match input count')
             for t, res in zip(group, results):
@@ -147,11 +179,14 @@ def parse_args():
                         help='full is the default; tile/hybrid are exploratory')
     parser.add_argument('--device', default='0', help='GPU index (0) or cpu')
     parser.add_argument('--conf', type=float, default=0.25)
-    parser.add_argument('--batch', type=int, default=8)
+    parser.add_argument('--batch', type=int, default=8,
+                        help='Tiles per forward pass in tile/hybrid mode (full mode is one image per pass)')
     parser.add_argument('--imgsz', type=int, default=640)
     parser.add_argument('--tile-size', type=int, default=320)
     parser.add_argument('--overlap', type=float, default=0.20)
     parser.add_argument('--nms-iou', type=float, default=0.50)
+    parser.add_argument('--fp16', action='store_true',
+                        help='FP16 inference on CUDA (~1.7x faster; scores may shift slightly)')
     args = parser.parse_args()
     if not 0 < args.conf <= 1 or not 0 < args.nms_iou <= 1:
         parser.error('conf and nms-iou must be in (0, 1]')
@@ -159,6 +194,8 @@ def parse_args():
         parser.error('batch, imgsz and tile-size must be positive')
     if not 0 <= args.overlap < 1:
         parser.error('overlap must be in [0, 1)')
+    if args.fp16 and args.device.lower() == 'cpu':
+        parser.error('--fp16 requires a CUDA device; remove --fp16 or set --device 0')
     return args
 
 
@@ -181,13 +218,13 @@ def main():
           f'Device: {args.device}\nImages: {len(images)}\nOutput: {output}')
     rows = []
     for i, path in enumerate(images, 1):
-        image = cv2.imread(str(path))
+        image = imread_unicode(path)
         if image is None:
             print(f'[SKIP] Unable to read image: {path}')
             continue
         preds = predict_image(model, image, path.name, args)
         annotated = draw_predictions(image, preds, names)
-        if not cv2.imwrite(str(output / path.name), annotated):
+        if not imwrite_unicode(output / path.name, annotated):
             raise OSError(f'Unable to save image: {output / path.name}')
         rows.extend(preds)
         print(f'[{i}/{len(images)}] {path.name}: {len(preds)} detections')
