@@ -2,6 +2,8 @@ from pathlib import Path
 import cv2
 from ultralytics import YOLO
 
+from _imageio import imread_unicode
+
 ROOT = Path(__file__).resolve().parent.parent
 
 IMAGE_DIR = ROOT / "runs" / "detect" / "zero_pred_samples"
@@ -32,7 +34,7 @@ print()
 
 for image_file in image_files:
 
-    img = cv2.imread(str(image_file))
+    img = imread_unicode(image_file)
 
     if img is None:
         print("无法读取:", image_file.name)

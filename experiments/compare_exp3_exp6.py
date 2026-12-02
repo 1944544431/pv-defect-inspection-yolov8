@@ -6,6 +6,8 @@ import yaml
 
 from ultralytics import YOLO
 
+from _imageio import imread_unicode, imwrite_unicode
+
 
 # ============================================================
 # 1. 路径
@@ -120,7 +122,7 @@ def prediction_found(gt_boxes, pred_boxes):
 
 def draw_boxes(image_path, gt_boxes, pred3, pred6, output_path):
 
-    img = cv2.imread(str(image_path))
+    img = imread_unicode(image_path)
 
     if img is None:
         return
@@ -189,8 +191,8 @@ def draw_boxes(image_path, gt_boxes, pred3, pred6, output_path):
         exist_ok=True
     )
 
-    cv2.imwrite(
-        str(output_path),
+    imwrite_unicode(
+        output_path,
         img
     )
 
@@ -380,8 +382,8 @@ for index, image_path in enumerate(
         )
 
 
-    img = cv2.imread(
-        str(image_path)
+    img = imread_unicode(
+        image_path
     )
 
     if img is None:

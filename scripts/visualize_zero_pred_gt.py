@@ -1,6 +1,8 @@
 from pathlib import Path
 import cv2
 
+from _imageio import imread_unicode, imwrite_unicode
+
 ROOT = Path(__file__).resolve().parent.parent
 
 IMAGE_DIR = ROOT / "dataset" / "processed" / "v1_clean" / "test" / "images"
@@ -67,7 +69,7 @@ for label_file in sorted(LABEL_DIR.glob("*.txt")):
 
     image_file = candidates[0]
 
-    img = cv2.imread(str(image_file))
+    img = imread_unicode(image_file)
 
     if img is None:
         print("无法读取:", image_file)
@@ -76,7 +78,7 @@ for label_file in sorted(LABEL_DIR.glob("*.txt")):
     img = draw_gt(img, label_file)
 
     out_file = OUT_DIR / image_file.name
-    cv2.imwrite(str(out_file), img)
+    imwrite_unicode(out_file, img)
 
     print("生成:", out_file.name)
     count += 1

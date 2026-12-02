@@ -7,6 +7,8 @@ import numpy as np
 import pandas as pd
 from ultralytics import YOLO
 
+from _imageio import imread_unicode
+
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -111,7 +113,7 @@ def size_bin(area_fraction):
 def read_gt(image_path):
     label_path = TEST_LABELS / f"{image_path.stem}.txt"
 
-    img = cv2.imread(str(image_path))
+    img = imread_unicode(image_path)
 
     if img is None:
         raise RuntimeError(

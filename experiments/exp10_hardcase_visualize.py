@@ -5,6 +5,8 @@ import pandas as pd
 import numpy as np
 from ultralytics import YOLO
 
+from _imageio import imread_unicode, imwrite_unicode
+
 
 # ============================================================
 # Exp10 Hard-case 可视化
@@ -397,7 +399,7 @@ def create_visualization(
     model10
 ):
 
-    image = cv2.imread(str(image_path))
+    image = imread_unicode(image_path)
 
     if image is None:
         print(f"[警告] OpenCV 无法读取：{image_path}")
@@ -756,8 +758,8 @@ def process_cases(case_df, case_type, output_dir):
                 / image_name
             )
 
-            cv2.imwrite(
-                str(output_path),
+            imwrite_unicode(
+                output_path,
                 visualization
             )
 

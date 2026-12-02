@@ -3,6 +3,7 @@ import cv2
 import numpy as np
 from ultralytics import YOLO
 
+from _imageio import imread_unicode
 from _labels import warn_missing_label
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -90,7 +91,7 @@ print()
 
 for index, image_file in enumerate(image_files, 1):
 
-    img = cv2.imread(str(image_file))
+    img = imread_unicode(image_file)
 
     if img is None:
         continue

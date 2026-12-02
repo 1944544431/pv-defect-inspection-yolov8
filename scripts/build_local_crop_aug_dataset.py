@@ -5,6 +5,7 @@ import csv
 
 import cv2
 
+from _imageio import imread_unicode, imwrite_unicode
 from _safety import safe_rmtree
 
 
@@ -174,7 +175,7 @@ generated = 0
 skipped = 0
 
 for index, (image_file, label_file, labels, small_cracks) in enumerate(selected, start=1):
-    img = cv2.imread(str(image_file))
+    img = imread_unicode(image_file)
     if img is None:
         skipped += 1
         continue
@@ -192,7 +193,7 @@ for index, (image_file, label_file, labels, small_cracks) in enumerate(selected,
     output_image = OUT_ROOT / "train" / "images" / output_name
     output_label = OUT_ROOT / "train" / "labels" / f"{Path(output_name).stem}.txt"
 
-    cv2.imwrite(str(output_image), crop, [cv2.IMWRITE_JPEG_QUALITY, 95])
+    imwrite_unicode(output_image, crop, [cv2.IMWRITE_JPEG_QUALITY, 95])
     output_label.write_text("\n".join(new_labels) + "\n", encoding="utf-8")
 
     target_area = target["bw"] * target["bh"]

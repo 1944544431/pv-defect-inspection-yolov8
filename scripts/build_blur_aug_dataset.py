@@ -5,6 +5,8 @@ import shutil
 
 import cv2
 
+from _imageio import imread_unicode, imwrite_unicode
+
 
 SEED = 42
 AUG_FRACTION = 0.30
@@ -76,7 +78,7 @@ def main() -> None:
         writer.writerow(["source_image", "augmented_image", "transform", "seed"])
 
         for idx, src_path in enumerate(selected, start=1):
-            image = cv2.imread(str(src_path))
+            image = imread_unicode(src_path)
             if image is None:
                 raise RuntimeError(f"Failed to read image: {src_path}")
 
@@ -86,7 +88,7 @@ def main() -> None:
             aug_name = f"exp2_blur_{idx:05d}_{src_path.name}"
             dst_path = DST / "train" / "images" / aug_name
 
-            if not cv2.imwrite(str(dst_path), augmented):
+            if not imwrite_unicode(dst_path, augmented):
                 raise RuntimeError(f"Failed to write image: {dst_path}")
 
             src_label = train_lbl_dir / f"{src_path.stem}.txt"

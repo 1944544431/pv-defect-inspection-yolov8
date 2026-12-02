@@ -25,6 +25,8 @@ import numpy as np
 import pandas as pd
 from ultralytics import YOLO
 
+from _imageio import imread_unicode
+
 
 # ============================================================
 # 路径
@@ -202,8 +204,8 @@ def read_gt(image_path):
     ]
     """
 
-    img = cv2.imread(
-        str(image_path)
+    img = imread_unicode(
+        image_path
     )
 
     if img is None:

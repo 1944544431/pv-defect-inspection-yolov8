@@ -8,6 +8,8 @@ import numpy as np
 import yaml
 from ultralytics import YOLO
 
+from _imageio import imread_unicode
+
 
 # ============================================================
 # Exp3 真正的 Confidence Operating Point Sweep
@@ -507,7 +509,7 @@ def main():
 
     for idx, image_path in enumerate(image_paths, 1):
 
-        image = cv2.imread(str(image_path))
+        image = imread_unicode(image_path)
 
         if image is None:
             print(f"WARNING: 无法读取 {image_path}")

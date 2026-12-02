@@ -6,6 +6,8 @@ import cv2
 import numpy as np
 from ultralytics import YOLO
 
+from _imageio import imread_unicode
+
 
 # ============================================================
 # 配置
@@ -212,7 +214,7 @@ def global_nms(predictions, iou_threshold=0.5):
 
 def predict_one_image(model, image_path):
 
-    image = cv2.imread(image_path)
+    image = imread_unicode(image_path)
 
     if image is None:
         print(f"[警告] 无法读取：{image_path}")
@@ -375,7 +377,7 @@ def main():
             filename
         )
 
-        image = cv2.imread(image_path)
+        image = imread_unicode(image_path)
 
         if image is None:
             continue

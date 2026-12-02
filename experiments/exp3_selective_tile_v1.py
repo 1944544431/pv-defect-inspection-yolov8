@@ -8,6 +8,8 @@ import sys
 
 import cv2
 
+from _imageio import imread_unicode, imwrite_unicode
+
 
 # ============================================================
 # Exp3 Selective Tiling v1
@@ -342,8 +344,8 @@ def generate_tiles(trigger_images):
         1
     ):
 
-        image = cv2.imread(
-            str(image_path)
+        image = imread_unicode(
+            image_path
         )
 
         if image is None:
@@ -409,8 +411,8 @@ def generate_tiles(trigger_images):
                     / tile_name
                 )
 
-                ok = cv2.imwrite(
-                    str(tile_path),
+                ok = imwrite_unicode(
+                    tile_path,
                     tile,
                     [
                         int(cv2.IMWRITE_JPEG_QUALITY),

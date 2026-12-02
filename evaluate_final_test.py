@@ -23,6 +23,7 @@ import yaml
 from ultralytics import YOLO
 
 from common.batching import batched
+from common.imageio import imread_unicode
 
 PROJECT = Path(__file__).resolve().parent
 DEFAULT_DATA = PROJECT / 'dataset' / 'processed' / 'v1_clean' / 'data.yaml'
@@ -41,22 +42,6 @@ FULL_IMGSZ = 640
 EXP6_IMGSZ = 1280
 SIZE_ORDER = ['<0.1%', '0.1%-0.5%', '0.5%-2%', '2%-5%', '>=5%']
 IMAGE_EXTENSIONS = {'.jpg', '.jpeg', '.png', '.bmp'}
-
-
-def imread_unicode(path):
-    """Read an image even when the path contains non-ASCII characters.
-
-    ``cv2.imread`` resolves Windows paths through the ANSI code page, so a
-    non-ASCII folder name silently returns None. Decoding via ``np.fromfile``
-    keeps this script independent of any import side effect.
-    """
-    try:
-        buffer = np.fromfile(str(path), dtype=np.uint8)
-    except OSError:
-        return None
-    if buffer.size == 0:
-        return None
-    return cv2.imdecode(buffer, cv2.IMREAD_COLOR)
 
 
 def box_iou(a, b):

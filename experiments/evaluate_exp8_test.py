@@ -6,6 +6,8 @@ import cv2
 import numpy as np
 from ultralytics import YOLO
 
+from _imageio import imread_unicode
+
 
 # ============================================================
 # 1. 基本配置
@@ -646,7 +648,7 @@ def collect_test_predictions():
         start=1
     ):
 
-        image = cv2.imread(
+        image = imread_unicode(
             image_path
         )
 

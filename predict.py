@@ -12,6 +12,7 @@ import cv2
 import numpy as np
 
 from common.batching import batched
+from common.imageio import imread_unicode, imwrite_unicode
 
 PROJECT_ROOT = Path(__file__).resolve().parent
 DEFAULT_MODEL = PROJECT_ROOT / 'runs' / 'detect' / 'runs' / 'yolov8s_exp10_hard5' / 'weights' / 'best.pt'
@@ -28,36 +29,6 @@ def make_positions(length, tile_size, stride):
         return [0]
     end = length - tile_size
     return sorted(set(list(range(0, end + 1, stride)) + [end]))
-
-
-def imread_unicode(path):
-    """Read an image even when the path contains non-ASCII characters.
-
-    ``cv2.imread`` resolves paths through the Windows ANSI code page, so a
-    Chinese folder name returns None instead of raising. Decoding through
-    ``np.fromfile`` avoids that, and does not depend on any import side effect.
-    """
-    try:
-        buffer = np.fromfile(str(path), dtype=np.uint8)
-    except OSError:
-        return None
-    if buffer.size == 0:
-        return None
-    return cv2.imdecode(buffer, cv2.IMREAD_COLOR)
-
-
-def imwrite_unicode(path, image):
-    """Write an image even when the path contains non-ASCII characters."""
-    path = Path(path)
-    extension = path.suffix.lower() or '.png'
-    ok, encoded = cv2.imencode(extension, image)
-    if not ok:
-        return False
-    try:
-        encoded.tofile(str(path))
-    except OSError:
-        return False
-    return True
 
 
 def make_tiles(image, tile_size=320, overlap=0.20, imgsz=640):

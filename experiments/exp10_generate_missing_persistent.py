@@ -4,6 +4,8 @@ import cv2
 import numpy as np
 from ultralytics import YOLO
 
+from _imageio import imread_unicode, imwrite_unicode
+
 
 # ============================================================
 # 基本路径
@@ -347,7 +349,7 @@ for rank, image_name in enumerate(IMAGE_NAMES, start=5):
         print("[错误] 标签不存在")
         continue
 
-    image = cv2.imread(str(image_path))
+    image = imread_unicode(image_path)
 
     if image is None:
         print("[错误] OpenCV 无法读取图片")
@@ -479,8 +481,8 @@ for rank, image_name in enumerate(IMAGE_NAMES, start=5):
 
     output_path = OUTPUT_DIR / output_name
 
-    cv2.imwrite(
-        str(output_path),
+    imwrite_unicode(
+        output_path,
         final_img,
         [cv2.IMWRITE_JPEG_QUALITY, 95],
     )
