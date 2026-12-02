@@ -1,6 +1,8 @@
 from pathlib import Path
 import numpy as np
 
+from _labels import warn_missing_label
+
 ROOT = Path(__file__).resolve().parent.parent
 
 GT_DIR = ROOT / "dataset" / "processed" / "v1_clean" / "test" / "labels"
@@ -20,6 +22,7 @@ def load_gt(path):
     result = []
 
     if not path.exists():
+        warn_missing_label(path)
         return result
 
     for line in path.read_text(encoding="utf-8").splitlines():

@@ -3,6 +3,8 @@ import cv2
 import numpy as np
 from ultralytics import YOLO
 
+from _labels import warn_missing_label
+
 ROOT = Path(__file__).resolve().parent.parent
 
 IMAGE_DIR = ROOT / "dataset" / "processed" / "v1_clean" / "test" / "images"
@@ -115,6 +117,7 @@ for index, image_file in enumerate(image_files, 1):
     label_file = LABEL_DIR / f"{image_file.stem}.txt"
 
     if not label_file.exists():
+        warn_missing_label(label_file, context=image_file.name)
         continue
 
     # =========================================================

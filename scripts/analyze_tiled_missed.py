@@ -2,6 +2,8 @@ from pathlib import Path
 import csv
 import cv2
 
+from _labels import warn_missing_label
+
 ROOT = Path(__file__).resolve().parent.parent
 
 IMAGE_DIR = ROOT / "runs" / "detect" / "zero_pred_samples"
@@ -36,6 +38,7 @@ for image_file in images:
     label_file = LABEL_DIR / f"{image_file.stem}.txt"
 
     if not label_file.exists():
+        warn_missing_label(label_file, context=image_file.name)
         continue
 
     text = label_file.read_text(encoding="utf-8").strip()
