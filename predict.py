@@ -130,6 +130,35 @@ def collect_images(source):
     raise FileNotFoundError(f'Image or folder not found: {source}')
 
 
+def ensure_safe_output(source, output):
+    """Refuse an output directory that would overwrite or pollute the inputs.
+
+    Annotated copies are written as ``output / path.name``, so an output that
+    resolves to the source folder silently replaces the original images. That
+    is unrecoverable, hence the hard refusal instead of a warning.
+    """
+    source = Path(source).expanduser().resolve()
+    output = Path(output).expanduser().resolve()
+    if source.is_file():
+        if output / source.name == source:
+            raise SystemExit(
+                f'Refusing to write over the input image: {source}\n'
+                "Choose an --output directory other than the image's own folder.")
+        return output
+    if output == source:
+        raise SystemExit(
+            f'Refusing to use the input directory as --output: {output}\n'
+            'Annotated copies would overwrite the originals.')
+    if source in output.parents:
+        raise SystemExit(
+            f'Refusing to write inside the input directory: {output}\n'
+            'Choose an --output directory outside --source.')
+    if output in source.parents:
+        raise SystemExit(
+            f'Refusing to use a parent of the input directory as --output: {output}')
+    return output
+
+
 def draw_predictions(image, predictions, names):
     result = image.copy()
     for p in predictions:
@@ -206,7 +235,7 @@ def main():
         raise FileNotFoundError(f'Model weights not found: {model_path}\n'
                                 'Pass --model with the path to your own best.pt file.')
     images = collect_images(args.source)
-    output = Path(args.output).expanduser().resolve()
+    output = ensure_safe_output(args.source, args.output)
     output.mkdir(parents=True, exist_ok=True)
     # Delay importing Ultralytics until after validating source and model paths.
     from ultralytics import YOLO

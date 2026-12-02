@@ -518,6 +518,15 @@ def run_tile_yolo():
         / "labels"
     )
 
+    # Only ever delete inside the dedicated tile-run directory. TILE_RUN_* are
+    # module constants, but a future edit to them must not turn into a delete of
+    # an unrelated folder.
+    run_root = Path(TILE_RUN_PROJECT).resolve()
+    for target in (actual_output, TILE_RUN_PROJECT / TILE_RUN_NAME):
+        target = Path(target).resolve()
+        if target != run_root and run_root not in target.parents:
+            raise SystemExit(f"Refusing to delete outside the tile run directory: {target}")
+
     if actual_output.exists():
         shutil.rmtree(actual_output)
 

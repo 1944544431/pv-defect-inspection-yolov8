@@ -13,6 +13,8 @@ import shutil
 from collections import Counter, defaultdict
 from pathlib import Path
 
+from _safety import safe_rmtree
+
 from optimize_source_group_split import (
     IMAGE_EXTS,
     SPLITS,
@@ -92,10 +94,9 @@ def main():
     if not (root / "train" / "images").is_dir():
         raise SystemExit(f"Raw dataset not found: {root}")
 
-    if out.exists():
-        if not args.force:
-            raise SystemExit(f"Output already exists: {out}\nUse --force only if you intentionally want to rebuild it.")
-        shutil.rmtree(out)
+    if out.exists() and not args.force:
+        raise SystemExit(f"Output already exists: {out}\nUse --force only if you intentionally want to rebuild it.")
+    safe_rmtree(out, root)
 
     groups = collect_groups(root)
     total_images = sum(g["images"] for g in groups.values())

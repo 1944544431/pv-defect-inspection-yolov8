@@ -13,6 +13,8 @@ import shutil
 from collections import Counter
 from pathlib import Path
 
+from _safety import safe_rmtree
+
 SPLITS = ("train", "valid", "test")
 IMAGE_EXTS = {".jpg", ".jpeg", ".png", ".bmp", ".webp"}
 CLASS_NAMES = {0: "bird_drop", 1: "cracked", 2: "dusty", 3: "panel"}
@@ -43,10 +45,9 @@ def main() -> None:
 
     root = Path(args.root).expanduser().resolve()
     output = Path(args.output).expanduser().resolve()
-    if output.exists():
-        if not args.overwrite:
-            raise FileExistsError(f"Output already exists: {output}. Use --overwrite to replace it.")
-        shutil.rmtree(output)
+    if output.exists() and not args.overwrite:
+        raise FileExistsError(f"Output already exists: {output}. Use --overwrite to replace it.")
+    safe_rmtree(output, root)
     output.mkdir(parents=True)
 
     totals = Counter()

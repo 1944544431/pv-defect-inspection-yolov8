@@ -5,6 +5,8 @@ import csv
 
 import cv2
 
+from _safety import safe_rmtree
+
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -108,7 +110,10 @@ print("=" * 70)
 
 if OUT_ROOT.exists():
     print(f"输出目录已存在，将删除旧版本：{OUT_ROOT}")
-    shutil.rmtree(OUT_ROOT)
+
+# Validates OUT_ROOT against SRC_ROOT even when it does not exist yet, so a
+# mistyped constant can never delete the source dataset.
+safe_rmtree(OUT_ROOT, SRC_ROOT, what="output dataset")
 
 for split in ["train", "valid", "test"]:
     (OUT_ROOT / split / "images").mkdir(parents=True, exist_ok=True)
