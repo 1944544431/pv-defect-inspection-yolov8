@@ -11,6 +11,8 @@ from pathlib import Path
 import cv2
 import numpy as np
 
+from common.batching import batched
+
 PROJECT_ROOT = Path(__file__).resolve().parent
 DEFAULT_MODEL = PROJECT_ROOT / 'runs' / 'detect' / 'runs' / 'yolov8s_exp10_hard5' / 'weights' / 'best.pt'
 DEFAULT_OUTPUT = PROJECT_ROOT / 'prediction_results'
@@ -59,22 +61,26 @@ def imwrite_unicode(path, image):
 
 
 def make_tiles(image, tile_size=320, overlap=0.20, imgsz=640):
+    """Yield tiles one at a time instead of returning a list.
+
+    A 8000x6000 photo produces 744 tiles; materialising them as resized
+    uint8 arrays costs roughly 870 MB. Yielding keeps peak memory at a single
+    tile plus whatever the caller's batch holds.
+    """
     if not (0 <= overlap < 1):
         raise ValueError('overlap must be in [0,1)')
     if tile_size <= 0 or imgsz <= 0:
         raise ValueError('tile_size and imgsz must be positive')
     stride = max(1, int(tile_size * (1 - overlap)))
     h, w = image.shape[:2]
-    tiles = []
     for y in make_positions(h, tile_size, stride):
         for x in make_positions(w, tile_size, stride):
             crop = image[y:y + tile_size, x:x + tile_size]
             ch, cw = crop.shape[:2]
             if ch == 0 or cw == 0:
                 continue
-            tiles.append({'image': cv2.resize(crop, (imgsz, imgsz)),
-                          'x': x, 'y': y, 'tile_w': cw, 'tile_h': ch})
-    return tiles
+            yield {'image': cv2.resize(crop, (imgsz, imgsz)),
+                   'x': x, 'y': y, 'tile_w': cw, 'tile_h': ch}
 
 
 def class_aware_nms(predictions, conf_threshold=0.25, iou_threshold=0.50):
@@ -183,10 +189,11 @@ def predict_image(model, image, name, args):
                                device=args.device, verbose=False, **precision)[0]
         predictions += unpack_result(result, name, 'full', original_shape=(h, w))
     if args.mode in ('tile', 'hybrid'):
+        # Tiles are streamed: make_tiles yields one at a time and ``batched``
+        # holds at most args.batch of them, so peak memory no longer scales
+        # with the image size.
         tiles = make_tiles(image, args.tile_size, args.overlap, args.imgsz)
-        # Chunk explicitly: large input photos should not create a huge inference batch.
-        for start in range(0, len(tiles), args.batch):
-            group = tiles[start:start + args.batch]
+        for group in batched(tiles, args.batch):
             results = model.predict(source=[t['image'] for t in group],
                                     imgsz=args.imgsz, conf=args.conf, device=args.device,
                                     batch=args.batch, verbose=False, **precision)

@@ -22,6 +22,8 @@ import torch
 import yaml
 from ultralytics import YOLO
 
+from common.batching import batched
+
 PROJECT = Path(__file__).resolve().parent
 DEFAULT_DATA = PROJECT / 'dataset' / 'processed' / 'v1_clean' / 'data.yaml'
 DEFAULT_TEST = PROJECT / 'dataset' / 'processed' / 'v1_clean' / 'test' / 'images'
@@ -94,19 +96,22 @@ def make_positions(length, tile_size=TILE_SIZE, stride=STRIDE):
 
 
 def make_tiles(image):
+    """Yield 320px tiles one at a time.
+
+    Streaming keeps peak memory at a single tile. An 8000x6000 photo yields
+    744 tiles, which as resized arrays would cost roughly 870 MB.
+    """
     h, w = image.shape[:2]
-    tiles = []
     for y in make_positions(h):
         for x in make_positions(w):
             tile = image[y:y + TILE_SIZE, x:x + TILE_SIZE]
             th, tw = tile.shape[:2]
             if th <= 0 or tw <= 0:
                 raise RuntimeError(f'Empty tile at ({x},{y})')
-            tiles.append({
+            yield {
                 'image': cv2.resize(tile, (FULL_IMGSZ, FULL_IMGSZ), interpolation=cv2.INTER_LINEAR),
                 'x': x, 'y': y, 'tile_w': tw, 'tile_h': th,
-            })
-    return tiles
+            }
 
 
 def class_id_from_yaml(data_yaml):
@@ -120,12 +125,15 @@ def class_id_from_yaml(data_yaml):
     raise RuntimeError(f'Cannot find cracked class in {data_yaml}')
 
 
-def read_gt(image_path, cracked_id):
+def read_gt(image_path, cracked_id, shape=None):
     label_path = image_path.parent.parent / 'labels' / (image_path.stem + '.txt')
-    image = imread_unicode(image_path)
-    if image is None:
-        raise RuntimeError(f'Cannot read image: {image_path}')
-    h, w = image.shape[:2]
+    if shape is None:
+        image = imread_unicode(image_path)
+        if image is None:
+            raise RuntimeError(f'Cannot read image: {image_path}')
+        h, w = image.shape[:2]
+    else:
+        h, w = shape
     if not label_path.exists():
         raise FileNotFoundError(f'Label file is missing (not treated as empty): {label_path}')
     boxes = []
@@ -178,11 +186,10 @@ def global_nms(predictions):
 def infer_hybrid(model, image, image_name, cracked_id, device, batch):
     h, w = image.shape[:2]
     full = unpack(predict_full_result(model, image, FULL_IMGSZ, device), image_name, 'full', cracked_id)
-    tiles = make_tiles(image)
     tile_preds = []
-    # Batched chunks prevent allocating predictions for all image tiles at once.
-    for start in range(0, len(tiles), batch):
-        group = tiles[start:start + batch]
+    tile_count = 0
+    # Stream tiles through fixed-size chunks: only the predictions accumulate.
+    for group in batched(make_tiles(image), batch):
         results = model.predict(source=[t['image'] for t in group], imgsz=FULL_IMGSZ,
                                 conf=PRED_CONF, iou=0.7, device=device, batch=batch,
                                 verbose=False, save=False, max_det=100)
@@ -201,7 +208,8 @@ def infer_hybrid(model, image, image_name, cracked_id, device, batch):
                     continue
                 p['box'] = [x1, y1, x2, y2]
                 tile_preds.append(p)
-    return global_nms(full + tile_preds), len(tiles)
+        tile_count += len(group)
+    return global_nms(full + tile_preds), tile_count
 
 
 def one_to_one(gt_boxes, predictions):
@@ -273,7 +281,7 @@ def main():
         image = imread_unicode(image_path)
         if image is None:
             raise RuntimeError(f'Cannot read test image: {image_path}')
-        gt_boxes, w, h = read_gt(image_path, cracked_id)
+        gt_boxes, w, h = read_gt(image_path, cracked_id, image.shape[:2])
         gt_total += len(gt_boxes)
         name = image_path.name
         exp3_result = predict_full_result(models['Exp3'], image, FULL_IMGSZ, args.device)
