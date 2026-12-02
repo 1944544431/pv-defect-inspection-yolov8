@@ -260,8 +260,8 @@ def find_image_and_label(image_name):
                 )
             )
 
-        except Exception:
-
+        except Exception as exc:
+            note_swallowed("exp10_cooccurrence.no_match", exc)
             matches = []
 
         if matches:
@@ -398,7 +398,8 @@ def read_yolo_label(label_path):
                         float(parts[4]),
                 })
 
-            except ValueError:
+            except ValueError as exc:
+                note_swallowed("exp10_cooccurrence.bad_label_row", exc)
                 continue
 
     return result

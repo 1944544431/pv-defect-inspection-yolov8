@@ -1,4 +1,5 @@
 # -*- coding: utf-8 -*-
+from _errors import note_swallowed
 
 from pathlib import Path
 import gc
@@ -423,8 +424,8 @@ def read_gt(
                 w = float(parts[3])
                 h = float(parts[4])
 
-            except ValueError:
-
+            except ValueError as exc:
+                note_swallowed("analyze_gt_iou.bad_annotation", exc)
                 continue
 
 

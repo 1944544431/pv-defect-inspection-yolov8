@@ -1,4 +1,5 @@
 # -*- coding: utf-8 -*-
+from _errors import note_swallowed
 """
 Exp3 vs Exp10 Test 全类别 FP/FN 与跨类别混淆分析
 
@@ -247,7 +248,8 @@ def read_gt(image_path):
                     p[1:5]
                 )
 
-            except ValueError:
+            except ValueError as exc:
+                note_swallowed("allclass_test.bad_prediction_row", exc)
                 continue
 
             x1 = (

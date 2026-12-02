@@ -23,6 +23,8 @@ import torch
 import yaml
 from ultralytics import YOLO
 
+from common.metrics import box_iou
+
 from common.batching import batched
 from common.imageio import imread_unicode
 
@@ -43,16 +45,6 @@ FULL_IMGSZ = 640
 EXP6_IMGSZ = 1280
 SIZE_ORDER = ['<0.1%', '0.1%-0.5%', '0.5%-2%', '2%-5%', '>=5%']
 IMAGE_EXTENSIONS = {'.jpg', '.jpeg', '.png', '.bmp'}
-
-
-def box_iou(a, b):
-    x1, y1 = max(a[0], b[0]), max(a[1], b[1])
-    x2, y2 = min(a[2], b[2]), min(a[3], b[3])
-    inter = max(0.0, x2-x1) * max(0.0, y2-y1)
-    aa = max(0.0, a[2]-a[0]) * max(0.0, a[3]-a[1])
-    ab = max(0.0, b[2]-b[0]) * max(0.0, b[3]-b[1])
-    union = aa + ab - inter
-    return inter / union if union > 0 else 0.0
 
 
 def get_size_bin(area_frac):
