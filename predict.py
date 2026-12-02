@@ -184,7 +184,8 @@ def parse_args():
     parser.add_argument('--output', default=str(DEFAULT_OUTPUT), help='Output directory')
     parser.add_argument('--mode', choices=('full', 'tile', 'hybrid'), default='full',
                         help='full is the default; tile/hybrid are exploratory')
-    parser.add_argument('--device', default='0', help='GPU index (0) or cpu')
+    parser.add_argument('--device', default=None,
+                        help='GPU index (0) or cpu (default: auto-detect)')
     parser.add_argument('--conf', type=float, default=0.25)
     parser.add_argument('--batch', type=int, default=8,
                         help='Tiles per forward pass in tile/hybrid mode (full mode is one image per pass)')
@@ -195,6 +196,13 @@ def parse_args():
     parser.add_argument('--fp16', action='store_true',
                         help='FP16 inference on CUDA (~1.7x faster; scores may shift slightly)')
     args = parser.parse_args()
+    if args.device is None:
+        # Match evaluate_final_test.py: work on a CPU-only machine out of the box.
+        try:
+            import torch
+            args.device = '0' if torch.cuda.is_available() else 'cpu'
+        except ImportError:
+            args.device = 'cpu'
     if not 0 < args.conf <= 1 or not 0 < args.nms_iou <= 1:
         parser.error('conf and nms-iou must be in (0, 1]')
     if args.batch <= 0 or args.imgsz <= 0 or args.tile_size <= 0:

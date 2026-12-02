@@ -12,6 +12,7 @@ The default output directory is intentionally NEW so historical results are not 
 """
 
 import argparse
+import gc
 import json
 from pathlib import Path
 
@@ -259,25 +260,54 @@ def main():
     print('GT-level independent Test diagnostic (NOT standard Ultralytics metrics)')
     print('Device:', args.device, '| Cracked class ID:', cracked_id)
     print('Images:', len(images), '| Output:', args.output)
-    models = {'Exp3': YOLO(str(args.exp3_model)), 'Exp6': YOLO(str(args.exp6_model))}
-    rows, pred_cache = [], {'Exp3': [], 'Exp6': [], 'Exp8': []}
-    tile_total, gt_total = 0, 0
+    # Phase 1 - Exp3 full + Exp8 hybrid. Keep only Exp3 in memory.
+    exp3 = YOLO(str(args.exp3_model))
+    captures = []
     for idx, image_path in enumerate(images, 1):
         image = imread_unicode(image_path)
         if image is None:
             raise RuntimeError(f'Cannot read test image: {image_path}')
         gt_boxes, w, h = read_gt(image_path, cracked_id, image.shape[:2])
-        gt_total += len(gt_boxes)
         name = image_path.name
-        exp3_result = predict_full_result(models['Exp3'], image, FULL_IMGSZ, args.device)
-        exp6_result = predict_full_result(models['Exp6'], image, EXP6_IMGSZ, args.device)
-        exp8_preds, tile_count = infer_hybrid(models['Exp3'], image, name, cracked_id, args.device, args.batch)
-        tile_total += tile_count
-        pred_sets = {
+        exp3_result = predict_full_result(exp3, image, FULL_IMGSZ, args.device)
+        exp8_preds, tile_count = infer_hybrid(exp3, image, name, cracked_id, args.device, args.batch)
+        captures.append({
+            'name': name, 'gt_boxes': gt_boxes, 'w': w, 'h': h,
+            'tile_count': tile_count,
             'Exp3': unpack(exp3_result, name, 'full', cracked_id),
-            'Exp6': unpack(exp6_result, name, 'full', cracked_id),
             'Exp8': exp8_preds,
-        }
+        })
+        if idx % 50 == 0 or idx == len(images):
+            tiles = sum(c['tile_count'] for c in captures)
+            print(f'[{idx}/{len(images)}] Exp3+Exp8 done: tiles={tiles}')
+    del exp3
+    gc.collect()
+    if torch.cuda.is_available():
+        torch.cuda.empty_cache()
+
+    # Phase 2 - Exp6 at 1280, started only after Exp3 has been released.
+    exp6 = YOLO(str(args.exp6_model))
+    for idx, cap in enumerate(captures, 1):
+        image = imread_unicode(args.test_images / cap['name'])
+        if image is None:
+            raise RuntimeError(f'Cannot read test image: {cap["name"]}')
+        exp6_result = predict_full_result(exp6, image, EXP6_IMGSZ, args.device)
+        cap['Exp6'] = unpack(exp6_result, cap['name'], 'full', cracked_id)
+        if idx % 50 == 0 or idx == len(images):
+            print(f'[{idx}/{len(images)}] Exp6 done')
+    del exp6
+    gc.collect()
+    if torch.cuda.is_available():
+        torch.cuda.empty_cache()
+
+    # Phase 3 - pair predictions against the same GT and build the report.
+    rows, pred_cache = [], {'Exp3': [], 'Exp6': [], 'Exp8': []}
+    tile_total, gt_total = 0, 0
+    for cap in captures:
+        name, gt_boxes, w, h = cap['name'], cap['gt_boxes'], cap['w'], cap['h']
+        gt_total += len(gt_boxes)
+        tile_total += cap['tile_count']
+        pred_sets = {'Exp3': cap['Exp3'], 'Exp6': cap['Exp6'], 'Exp8': cap['Exp8']}
         for method, preds in pred_sets.items():
             pred_cache[method].extend({
                 'image': name, 'source': p['source'],
@@ -291,8 +321,6 @@ def main():
                 rows.append({'image': name, 'gt_index': gi, 'gt_w_px': bw, 'gt_h_px': bh,
                              'gt_area_frac': area_frac, 'size_bin': get_size_bin(area_frac),
                              'method': method, 'best_iou': m['best_iou'], 'best_conf': m['conf'], 'hit': int(m['hit'])})
-        if idx % 50 == 0 or idx == len(images):
-            print(f'[{idx}/{len(images)}] GT={gt_total} tiles={tile_total}')
     per_gt = pd.DataFrame(rows, columns=['image', 'gt_index', 'gt_w_px', 'gt_h_px', 'gt_area_frac',
                                          'size_bin', 'method', 'best_iou', 'best_conf', 'hit'])
     if per_gt.empty:
