@@ -1,0 +1,25 @@
+name: tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  unittest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      # Only what the tests import. torch/ultralytics are deliberately not
+      # installed: the guards are pure path logic and must stay GPU-free.
+      - name: Install test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install numpy opencv-python-headless PyYAML
+
+      - name: Run unit tests
+        run: python -m unittest discover -s tests -v
