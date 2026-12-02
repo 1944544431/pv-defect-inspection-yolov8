@@ -48,8 +48,17 @@ KEEP_RULES = {
 }
 
 
-def source_id(filename: str) -> str:
-    return filename.split(".rf.", 1)[0] if ".rf." in filename else Path(filename).stem
+DEFAULT_SOURCE_SEPARATOR = ".rf."
+
+
+def source_id(filename: str, separator: str = DEFAULT_SOURCE_SEPARATOR) -> str:
+    """Source group of a Roboflow-style filename.
+
+    ``separator`` is configurable so a dataset that does not use the Roboflow
+    ``.rf.`` suffix can still group images by source. With the default value
+    the behaviour is exactly the same as before.
+    """
+    return filename.split(separator, 1)[0] if separator in filename else Path(filename).stem
 
 
 def sha256(path: Path) -> str:
@@ -73,7 +82,7 @@ def read_rows(path: Path):
     return rows
 
 
-def collect(root: Path):
+def collect(root: Path, separator: str = DEFAULT_SOURCE_SEPARATOR):
     records = []
     for split in SPLITS:
         image_dir = root / split / "images"
@@ -90,7 +99,7 @@ def collect(root: Path):
                 "split": split,
                 "image": image,
                 "label": label,
-                "source": source_id(image.name),
+                "source": source_id(image.name, separator),
                 "hash": sha256(image),
                 "rows": read_rows(label),
             })
@@ -220,13 +229,40 @@ def plan_components(records, components, by_source, seed=42, trials=5000):
     return best, total_instances
 
 
-def choose_representatives(records, by_hash):
+def load_keep_manifest(path: Path) -> dict:
+    """Read ``sha256,chosen`` rows from a previous cleanup_manifest.csv."""
+    decisions = {}
+    with path.open("r", encoding="utf-8", newline="") as f:
+        for row in csv.DictReader(f):
+            h = (row.get("sha256") or "").strip()
+            chosen = (row.get("chosen") or "").strip()
+            if h and chosen:
+                decisions[h] = chosen
+    return decisions
+
+
+def choose_representatives(records, by_hash, keep_manifest=None):
+    """Pick one copy per exact hash.
+
+    Without ``keep_manifest`` the historical ``KEEP_RULES`` (first/second by
+    sorted position) apply unchanged. With a manifest, decisions are keyed by
+    the chosen filename instead, so the outcome does not depend on sort order.
+    """
     selected = []
     decisions = []
     for h, members in sorted(by_hash.items()):
         members = sorted(members, key=lambda i: (records[i]["split"], records[i]["source"], records[i]["image"].name))
         choice = 0
-        if h in KEEP_RULES:
+        if keep_manifest is not None:
+            if h in keep_manifest:
+                wanted = keep_manifest[h]
+                matches = [i for i, m in enumerate(members) if records[m]["image"].name == wanted]
+                if not matches:
+                    raise ValueError(
+                        f"Manifest wants '{wanted}' for hash {h}, but that copy is not present"
+                    )
+                choice = matches[0]
+        elif h in KEEP_RULES:
             choice = 0 if KEEP_RULES[h] == "first" else 1
             if choice >= len(members):
                 raise ValueError(f"KEEP_RULES requests second copy but hash has {len(members)} copies: {h}")
@@ -279,6 +315,10 @@ def main():
     ap.add_argument("--output", required=True, help="Final clean dataset output")
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--trials", type=int, default=5000)
+    ap.add_argument("--source-separator", default=DEFAULT_SOURCE_SEPARATOR,
+                    help=f"Filename separator that marks the Roboflow suffix (default: '{DEFAULT_SOURCE_SEPARATOR}')")
+    ap.add_argument("--keep-manifest", type=Path,
+                    help="CSV with sha256,chosen columns; overrides positional KEEP_RULES")
     ap.add_argument("--force", action="store_true",
                     help="Allow replacing an existing output directory that is not a built dataset")
     args = ap.parse_args()
@@ -289,13 +329,14 @@ def main():
         raise SystemExit(f"Input dataset root does not exist: {root}")
     prepare_output(out, root, args.force)
 
-    records = collect(root)
+    records = collect(root, args.source_separator)
     components, by_source, by_hash = make_components(records)
     best, total_instances = plan_components(records, components, by_source, seed=args.seed, trials=args.trials)
     score, assignment, image_counts, inst_counts = best
 
     # Select exactly one file per exact hash, then route it by its connected component.
-    selected, decisions = choose_representatives(records, by_hash)
+    keep_manifest = load_keep_manifest(args.keep_manifest) if args.keep_manifest else None
+    selected, decisions = choose_representatives(records, by_hash, keep_manifest)
     record_to_component = {}
     for ci, members in enumerate(components):
         for idx in members:
@@ -307,6 +348,14 @@ def main():
         sp = assignment[record_to_component[idx]]
         output_rows.append((sp, records[idx]))
         counts[sp] += 1
+
+    # inst_counts from the planner counts every source record, including exact
+    # duplicates that are dropped below. Report instance counts from the files
+    # actually written, so image counts and class counts describe the same set.
+    final_inst_counts = {sp: Counter() for sp in SPLITS}
+    for sp, r in output_rows:
+        for row in r["rows"]:
+            final_inst_counts[sp][int(row.split()[0])] += 1
 
     for sp, r in output_rows:
         img_out = out / sp / "images" / r["image"].name
@@ -339,10 +388,12 @@ def main():
     print(f"Exact hashes: {len(by_hash)}")
     print(f"Connected components: {len(components)}")
     print(f"Planner score: {score:.6f}")
-    print("FINAL IMAGE COUNTS")
+    print("FINAL IMAGE COUNTS (after deduplication)")
     for sp in SPLITS:
         print(f"{sp}: {counts[sp]}")
-        print("  " + " | ".join(f"{c} {CLASS_NAMES[c]}={inst_counts[sp][c]}" for c in range(4)))
+        print("  " + " | ".join(
+            f"{c} {CLASS_NAMES[c]}={final_inst_counts[sp][c]}" for c in range(4)
+        ))
     print("Selected one representative per exact hash.")
     print("STATUS: FINAL CLEAN DATASET BUILT")
 

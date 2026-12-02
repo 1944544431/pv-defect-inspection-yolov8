@@ -1,18 +1,18 @@
-"""Make missing-label conditions visible without changing reader behaviour.
+"""Make missing-label conditions stop the reader instead of biasing recall.
 
-Most readers in this repository treat a missing label file as "this image has
-no objects". That is a one-way bias when computing recall: the denominator
-shrinks and the score can only go up. Until every reader raises, this module
-makes the condition loud and countable.
+Most readers in this repository used to treat a missing label file as "this
+image has no objects". That is a one-way bias when computing recall: the
+denominator shrinks and the score can only go up. The condition is now loud:
+by default ``warn_missing_label`` records it and raises ``FileNotFoundError``.
 
-Behaviour is deliberately unchanged: callers still return an empty list, they
-just also record the fact.
+The function name and its first two arguments are unchanged, so existing call
+sites keep working. Pass ``strict=False`` for a tolerant caller that only wants
+the warning and the record.
 
     from common.labels import warn_missing_label
 
     if not label_path.exists():
-        warn_missing_label(label_path, context=image_name)
-        return []                      # unchanged on purpose
+        warn_missing_label(label_path, context=image_name)   # raises by default
 
 A summary line is printed at interpreter exit by an ``atexit`` hook, so no
 caller has to remember to report. ``report_missing_labels()`` can be called
@@ -34,22 +34,26 @@ _missing: List[str] = []
 _reported = False
 
 
-def warn_missing_label(label_path, context: str = "") -> None:
-    """Record a missing label file and print it (first few only).
+def warn_missing_label(label_path, context: str = "", strict: bool = True) -> None:
+    """Record a missing label file and stop by default.
 
-    Callers keep their existing behaviour, usually returning an empty list.
+    ``strict=True`` (the default) raises ``FileNotFoundError`` so a missing GT
+    can never silently shrink the recall denominator. ``strict=False`` keeps
+    the old warning-only behaviour for callers that deliberately tolerate it.
     """
     path = str(label_path)
     _missing.append(path)
+    suffix = f" [{context}]" if context else ""
     if len(_missing) <= MAX_INDIVIDUAL_WARNINGS:
-        suffix = f" [{context}]" if context else ""
-        print(f"[WARN] missing label, treated as empty: {path}{suffix}", file=sys.stderr)
+        print(f"[WARN] missing label: {path}{suffix}", file=sys.stderr)
     elif len(_missing) == MAX_INDIVIDUAL_WARNINGS + 1:
         print(
             f"[WARN] more than {MAX_INDIVIDUAL_WARNINGS} missing labels; "
             "suppressing further per-file lines.",
             file=sys.stderr,
         )
+    if strict:
+        raise FileNotFoundError(f"Missing label file: {path}{suffix}")
 
 
 def missing_labels() -> List[str]:

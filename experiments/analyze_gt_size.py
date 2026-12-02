@@ -1,4 +1,5 @@
 # -*- coding: utf-8 -*-
+from _errors import note_swallowed
 
 from pathlib import Path
 import pandas as pd
@@ -138,7 +139,8 @@ def read_cracked_gt(label_path, img_w, img_h):
                 w = float(parts[3])
                 h = float(parts[4])
 
-            except Exception:
+            except Exception as exc:
+                note_swallowed("analyze_gt_size.bad_label_row", exc)
                 continue
 
             if cls != cracked_id:

@@ -1,4 +1,5 @@
 # -*- coding: utf-8 -*-
+from _errors import note_swallowed
 
 from pathlib import Path
 import json
@@ -344,7 +345,8 @@ def find_image_and_label(image_name):
                 split_name
             )
 
-    except Exception:
+    except Exception as exc:
+        note_swallowed("exp10_cooccurrence.label_lookup", exc)
         pass
 
     return None, None, None

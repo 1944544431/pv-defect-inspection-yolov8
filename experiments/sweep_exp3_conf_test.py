@@ -1,3 +1,4 @@
+from _errors import note_swallowed
 from pathlib import Path
 import csv
 import sys
@@ -76,7 +77,8 @@ def find_model():
     for pattern in search_patterns:
         try:
             found.extend(runs_root.glob(pattern))
-        except Exception:
+        except Exception as exc:
+            note_swallowed("exp3_conf_sweep.glob", exc)
             pass
 
     # 去重并排序
@@ -138,7 +140,8 @@ def extract_class_metrics(metrics, class_id):
                 safe_float(result[2]),
                 safe_float(result[3]),
             )
-    except Exception:
+    except Exception as exc:
+        note_swallowed("exp3_conf_sweep.parse_results", exc)
         pass
 
     # 方式2：从 maps / mp / mr 等属性取
@@ -151,21 +154,24 @@ def extract_class_metrics(metrics, class_id):
         if hasattr(box, "p"):
             arr = box.p
             precision = safe_float(arr[class_id])
-    except Exception:
+    except Exception as exc:
+        note_swallowed("exp3_conf_sweep.precision_attr", exc)
         pass
 
     try:
         if hasattr(box, "r"):
             arr = box.r
             recall = safe_float(arr[class_id])
-    except Exception:
+    except Exception as exc:
+        note_swallowed("exp3_conf_sweep.recall_attr", exc)
         pass
 
     try:
         if hasattr(box, "maps"):
             arr = box.maps
             map50_95 = safe_float(arr[class_id])
-    except Exception:
+    except Exception as exc:
+        note_swallowed("exp3_conf_sweep.map_attr", exc)
         pass
 
     # 某些版本没有 per-class mAP50 暴露出来
